@@ -35,6 +35,7 @@ input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1.5px solid 
 .card .st{position:absolute;top:8px;right:8px;display:flex;gap:4px}
 .card .ib{width:38px;height:38px;font-size:18px;border-radius:10px}
 .card .tg{font-size:12px;font-weight:700;color:var(--accent);padding-right:0}
+.sort{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;color:var(--muted)}
 .pos{text-align:center;font-size:13px;color:var(--muted);margin:10px 0 0}
 .ib{border:0;background:var(--chip);color:var(--ink);width:44px;height:44px;border-radius:12px;font-size:20px;cursor:pointer;display:grid;place-items:center}
 .ib[aria-pressed=true]{background:var(--accent);color:#fff}
@@ -90,12 +91,13 @@ ol.steps strong{display:block}
 <script>
 const R = RECIPES;
 const byId = Object.fromEntries(R.map(r=>[r.id,r]));
-let state = {fav:[], next:[]};
+let state = {fav:[], next:[], opens:{}};
+let sort = "new"; try{ sort = localStorage.getItem("fam-sort")||"new"; }catch(e){}
 let view = "all", q = "", tag = "", portions = {};
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-try { const l = JSON.parse(localStorage.getItem("fam-opskrifter")||"null"); if (l && l.fav && l.next) state = l; } catch(e){}
+try { const l = JSON.parse(localStorage.getItem("fam-opskrifter")||"null"); if (l && l.fav && l.next) state = {opens:{},...l}; } catch(e){}
 function save(){ try { localStorage.setItem("fam-opskrifter", JSON.stringify(state)); } catch(e){} }
 
 function toggle(key,id){
@@ -124,6 +126,9 @@ function list(){
   let items = R;
   if (view==="fav") items = items.filter(r=>state.fav.includes(r.id));
   if (tag) items = items.filter(r=>r.tags.includes(tag));
+  items = [...items];
+  if (sort==="az") items.sort((a,b)=>a.title.localeCompare(b.title,"da"));
+  else if (sort==="used") { const o=state.opens||{}, ix=Object.fromEntries(R.map((r,i)=>[r.id,i])); items.sort((a,b)=>((o[b.id]||0)-(o[a.id]||0))||((state.fav.includes(b.id)?1:0)-(state.fav.includes(a.id)?1:0))||(ix[a.id]-ix[b.id])); }
   const s = q.trim().toLowerCase();
   if (s) items = items.filter(r=>(r.title+" "+r.tags.join(" ")+" "+(r.ing||[]).map(i=>i[2]).join(" ")).toLowerCase().includes(s));
   return items;
@@ -135,6 +140,7 @@ function home(){
   <p class="lead">${view==="fav"?"Retter I har gemt.":"Find en gammel ret og tilføj den til næste uge."}</p>
   <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg">
   <div class="chips"><button class="f" data-tag="" aria-pressed="${tag===""}">Alle</button>${tags.map(t=>`<button class="f" data-tag="${esc(t)}" aria-pressed="${tag===t}">${esc(t)}</button>`).join("")}</div>
+  <div class="sort" role="group" aria-label="Sortér"><span>Sortér:</span>${[["new","Nyeste"],["used","Mest brugte"],["az","A–Z"]].map(([k,l])=>`<button class="f" data-sort="${k}" aria-pressed="${sort===k}">${l}</button>`).join("")}</div>
   <div class="grid">${items.length?items.map(card).join(""):`<p class="empty" style="grid-column:1/-1">${view==="fav"?"Ingen favoritter endnu. Tryk på hjertet ved en ret.":"Ingen retter matcher."}</p>`}</div>
   <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p>`;
 }
@@ -180,11 +186,12 @@ function render(){
   if(keepQ){ const e=$("#q"); e.focus(); e.setSelectionRange(e.value.length,e.value.length); }
 }
 document.addEventListener("click",e=>{
-  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-back],[data-p]");
+  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],[data-back],[data-p]");
   if(!t) return;
   if(t.dataset.fav){ e.stopPropagation(); toggle("fav",t.dataset.fav); return; }
   if(t.dataset.next){ e.stopPropagation(); toggle("next",t.dataset.next); return; }
-  if(t.dataset.open){ location.hash="r-"+t.dataset.open; return; }
+  if(t.dataset.sort){ sort=t.dataset.sort; try{localStorage.setItem("fam-sort",sort);}catch(e){} render(); return; }
+  if(t.dataset.open){ state.opens=state.opens||{}; state.opens[t.dataset.open]=(state.opens[t.dataset.open]||0)+1; save(); location.hash="r-"+t.dataset.open; return; }
   if(t.dataset.back!==undefined){ location.hash=""; return; }
   if(t.dataset.tag!==undefined){ tag=t.dataset.tag; render(); return; }
   if(t.dataset.p){ const id=route(); portions[id]=Math.min(12,Math.max(1,(portions[id]||4)+ +t.dataset.p)); render(); }
