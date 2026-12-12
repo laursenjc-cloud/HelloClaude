@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Familiens opskrifter</title>
+<meta name="description" content="Familiens opskrifter: søg, favoritter og næste uges madplan.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Opskrifter">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0b6b3d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#faf8f4;--surface:#fff;--ink:#1f1f1f;--muted:#6b665e;--chip:#efe9de;--line:#e4ded2;--accent:#0b6b3d;--font:"Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#171614;--surface:#211f1c;--ink:#f2eee6;--muted:#a29b8e;--chip:#2e2b26;--line:#35322c;--accent:#4cc486;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--font);padding-bottom:calc(84px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
+main{max-width:720px;margin:0 auto;padding:0 14px}
+h1{font-size:30px;letter-spacing:-.035em;font-weight:800;margin:22px 0 4px}
+.lead{color:var(--muted);margin:0 0 14px;font-size:15px}
+input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.f{flex:none;border:0;background:var(--chip);color:var(--ink);font:inherit;font-size:14px;font-weight:500;padding:7px 13px;border-radius:999px;cursor:pointer}
+.f[aria-pressed=true]{background:var(--accent);color:#fff}
+.f:focus-visible,button:focus-visible,.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.grid{display:grid;gap:10px;margin-top:10px}
+.card{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:start;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:14px;border-radius:16px;cursor:pointer}
+.card .w{grid-column:1;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+.card .t{grid-column:1;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.card .m{grid-column:1;font-size:14px;color:var(--muted)}
+.card .st{grid-row:1/4;grid-column:2;display:flex;gap:4px}
+.ib{border:0;background:var(--chip);color:var(--ink);width:44px;height:44px;border-radius:12px;font-size:20px;cursor:pointer;display:grid;place-items:center}
+.ib[aria-pressed=true]{background:var(--accent);color:#fff}
+.miss{font-size:12px;background:var(--chip);border-radius:6px;padding:2px 7px;color:var(--muted)}
+.empty{color:var(--muted);padding:30px 0;text-align:center}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+.bar div{max-width:720px;margin:0 auto;display:flex;gap:8px;padding:10px 14px}
+.bar button{flex:1;font-size:15px;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;background:var(--chip);color:var(--ink);cursor:pointer}
+.bar button[aria-current=true]{background:var(--accent);color:#fff}
+.back{margin:14px 0 0;border:0;background:var(--chip);color:var(--ink);font:inherit;padding:9px 16px;border-radius:999px;cursor:pointer}
+.sheet{margin:12px 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.head{background:var(--accent);color:#fff;padding:24px 20px 20px}
+.head .d{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;opacity:.85}
+.head h2{font-size:clamp(28px,7vw,40px);line-height:1.04;letter-spacing:-.035em;font-weight:800;margin:6px 0 8px;text-wrap:balance}
+.head p{margin:0;opacity:.92}
+.body{padding:16px 20px 22px}
+.stats{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.stats dt{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.stats dd{margin:0;font-size:19px;font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tag{background:var(--chip);padding:5px 11px;border-radius:8px;font-size:14px}
+.desc{color:var(--muted);font-size:15px;margin:0 0 4px}
+h3{font-size:21px;letter-spacing:-.03em;font-weight:800;margin:18px 0 8px}
+.stepper{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;margin-bottom:6px}
+.stepper button{width:44px;height:44px;border:0;background:var(--chip);color:var(--ink);font-size:22px;cursor:pointer}
+.stepper output{min-width:50px;text-align:center;font-weight:700}
+ul.ing{list-style:none;margin:0;padding:0}
+ul.ing li{display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+ul.ing li:last-child{border:0}
+.amt{width:92px;flex:none;font-weight:700}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:14px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px}
+ol.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800}
+ol.steps strong{display:block}
+.tip,.gear,.note{margin-top:16px;padding:12px 14px;background:var(--chip);border-radius:10px;font-size:15px}
+.tip{border-left:4px solid var(--accent);border-radius:0 10px 10px 0}
+.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.pill{border:0;background:var(--chip);color:var(--ink);font:inherit;font-weight:700;padding:12px 16px;border-radius:12px;cursor:pointer}
+.pill[aria-pressed=true]{background:var(--accent);color:#fff}
+.sync{font-size:12px;color:var(--muted);margin:18px 0}
+.nl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);list-style:none}
+.nl{padding:0;margin:0}
+.link{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer;padding:6px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="bar" aria-label="Menu"><div>
+<button id="t-all" aria-current="true">Alle</button>
+<button id="t-fav">♥ Favoritter</button>
+<button id="t-next">Næste uge <span id="nc"></span></button>
+</div></nav>
+<script src="recipes.js"></script>
+<script>
+const R = RECIPES;
+const byId = Object.fromEntries(R.map(r=>[r.id,r]));
+let state = {fav:[], next:[]};
+let view = "all", q = "", tag = "", portions = {};
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+try { const l = JSON.parse(localStorage.getItem("fam-opskrifter")||"null"); if (l && l.fav && l.next) state = l; } catch(e){}
+function save(){ try { localStorage.setItem("fam-opskrifter", JSON.stringify(state)); } catch(e){} }
+
+function toggle(key,id){
+  const a = state[key], i = a.indexOf(id);
+  if (i<0) a.push(id); else a.splice(i,1);
+  save(); render();
+}
+function fmt(n,unit){
+  if(unit==="g"||unit==="ml") n=Math.round(n/5)*5;
+  const w=Math.floor(n+1e-9), f=n-w;
+  const h=Math.abs(f-.5)<.13?"½":Math.abs(f-.25)<.13?"¼":Math.abs(f-.75)<.13?"¾":"";
+  if(h) return (w||"")+h;
+  return String(f>.87?w+1:(f>.13?Math.round(n*10)/10:w)).replace(".",",");
+}
+function card(r){
+  const meta = r.full && r.kcal ? `${r.time} · ${r.kcal} kcal · ${r.protein} protein` : (r.full?"":"Kun retnavn gemt");
+  return `<button class="card" data-open="${r.id}">
+    <span class="w">${esc(r.week)}</span><span class="t">${esc(r.title)}</span>
+    <span class="m">${esc(r.tags.join(" · "))}${meta?" · "+esc(meta):""} ${r.full?"":'<span class="miss">opskrift mangler</span>'}</span>
+    <span class="st"><span class="ib" role="button" tabindex="0" aria-label="Favorit" aria-pressed="${state.fav.includes(r.id)}" data-fav="${r.id}">${state.fav.includes(r.id)?"♥":"♡"}</span>
+    <span class="ib" role="button" tabindex="0" aria-label="Næste uge" aria-pressed="${state.next.includes(r.id)}" data-next="${r.id}">${state.next.includes(r.id)?"✓":"+"}</span></span>
+  </button>`;
+}
+function list(){
+  let items = R;
+  if (view==="fav") items = items.filter(r=>state.fav.includes(r.id));
+  if (tag) items = items.filter(r=>r.tags.includes(tag));
+  const s = q.trim().toLowerCase();
+  if (s) items = items.filter(r=>(r.title+" "+r.tags.join(" ")+" "+(r.ing||[]).map(i=>i[2]).join(" ")).toLowerCase().includes(s));
+  return items;
+}
+function home(){
+  const tags = [...new Set(R.flatMap(r=>r.tags))].sort((a,b)=>a.localeCompare(b,"da"));
+  const items = list();
+  return `<h1>${view==="fav"?"Favoritter":"Familiens opskrifter"}</h1>
+  <p class="lead">${view==="fav"?"Retter I har gemt.":"Find en gammel ret og tilføj den til næste uge."}</p>
+  <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg">
+  <div class="chips"><button class="f" data-tag="" aria-pressed="${tag===""}">Alle</button>${tags.map(t=>`<button class="f" data-tag="${esc(t)}" aria-pressed="${tag===t}">${esc(t)}</button>`).join("")}</div>
+  <div class="grid">${items.length?items.map(card).join(""):`<p class="empty">${view==="fav"?"Ingen favoritter endnu. Tryk på hjertet ved en ret.":"Ingen retter matcher."}</p>`}</div>
+  <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p>`;
+}
+function nextView(){
+  const items = state.next.map(id=>byId[id]).filter(Boolean);
+  const ing = items.filter(r=>r.full);
+  return `<h1>Næste uge</h1><p class="lead">Retter I har valgt til genbrug.</p>
+  ${items.length?`<ul class="nl">${items.map(r=>`<li><button class="link" data-open="${r.id}">${esc(r.title)}</button><button class="ib" data-next="${r.id}" aria-label="Fjern">✕</button></li>`).join("")}</ul>`:'<p class="empty">Tryk + ved en ret for at lægge den her.</p>'}
+  ${items.some(r=>!r.full)?'<div class="note">Nogle retter har kun navn gemt. De mangler opskrift og ingredienser, så bed Claude om at skrive dem.</div>':""}
+  ${ing.length?`<h3>Samlet indkøb (4 personer)</h3><ul class="ing">${ing.flatMap(r=>r.ing.map(i=>`<li><span class="amt">${i[0]==null?"":fmt(i[0],i[1])+" "+i[1]}</span><span>${esc(i[2])} <small style="color:var(--muted)">· ${esc(r.title.split(" ")[0])}</small></span></li>`)).join("")}</ul>`:""}`;
+}
+function detail(id){
+  const r = byId[id]; if(!r) return home();
+  const p = portions[id]||4;
+  const back = `<button class="back" data-back>← Tilbage</button>`;
+  const actions = `<div class="actions"><button class="pill" data-fav="${id}" aria-pressed="${state.fav.includes(id)}">${state.fav.includes(id)?"♥ Favorit":"♡ Gem som favorit"}</button><button class="pill" data-next="${id}" aria-pressed="${state.next.includes(id)}">${state.next.includes(id)?"✓ På næste uge":"+ Næste uge"}</button></div>`;
+  if(!r.full) return `${back}<div class="sheet"><div class="head"><div class="d">${esc(r.week)}</div><h2>${esc(r.title)}</h2></div><div class="body"><div class="tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div><div class="note">Opskriften er ikke gemt, kun navnet. Bed Claude om at skrive den, så kommer den ind her.</div>${actions}</div></div>`;
+  const stat = (l,v)=>v?`<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`:"";
+  return `${back}<div class="sheet"><div class="head"><div class="d">${esc(r.day||r.week)}</div><h2>${esc(r.title)}</h2>${r.sub?`<p>${esc(r.sub)}</p>`:""}</div>
+  <div class="body">
+  ${r.time||r.kcal?`<dl class="stats">${stat("I alt",r.time)}${stat("Protein",r.protein)}${stat("Kcal",r.kcal&&String(r.kcal))}${stat("Niveau",r.level)}</dl>`:""}
+  <div class="tags">${[...r.tags,...(r.chips||[])].map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+  ${r.desc?`<p class="desc">${esc(r.desc)}</p>`:""}
+  ${actions}
+  <h3>Ingredienser</h3>
+  <div class="stepper" role="group" aria-label="Portioner"><button data-p="-1" aria-label="Færre">−</button><output>${p}</output><button data-p="1" aria-label="Flere">+</button></div> <span class="lead">portioner (opskriften er til 4)</span>
+  <ul class="ing">${r.ing.map(i=>`<li><span class="amt">${i[0]==null?"":fmt(i[0]*p/4,i[1])+(i[1]?" "+i[1]:"")}</span><span>${esc(i[2])}</span></li>`).join("")}</ul>
+  ${r.gear?`<div class="gear"><b>Køkkengrej:</b> ${esc(r.gear)}</div>`:""}
+  <h3>Sådan gør du</h3>
+  <ol class="steps">${r.steps.map(s=>`<li><span><strong>${esc(s[0])}</strong>${esc(s[1])}</span></li>`).join("")}</ol>
+  ${r.tip?`<div class="tip"><b>Tip:</b> ${esc(r.tip)}</div>`:""}
+  </div></div>`;
+}
+function route(){ const m=location.hash.match(/^#r-([\w-]+)$/); return m?m[1]:null; }
+function render(){
+  const id = route();
+  const keepQ = document.activeElement && document.activeElement.id==="q";
+  $("#app").innerHTML = id ? detail(id) : (view==="next" ? nextView() : home());
+  ["all","fav","next"].forEach(v=>{ const b=$("#t-"+v); if(view===v&&!id) b.setAttribute("aria-current","true"); else b.removeAttribute("aria-current"); });
+  $("#nc").textContent = state.next.length ? "("+state.next.length+")" : "";
+  if(keepQ){ const e=$("#q"); e.focus(); e.setSelectionRange(e.value.length,e.value.length); }
+}
+document.addEventListener("click",e=>{
+  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-back],[data-p]");
+  if(!t) return;
+  if(t.dataset.fav){ e.stopPropagation(); toggle("fav",t.dataset.fav); return; }
+  if(t.dataset.next){ e.stopPropagation(); toggle("next",t.dataset.next); return; }
+  if(t.dataset.open){ location.hash="r-"+t.dataset.open; return; }
+  if(t.dataset.back!==undefined){ location.hash=""; return; }
+  if(t.dataset.tag!==undefined){ tag=t.dataset.tag; render(); return; }
+  if(t.dataset.p){ const id=route(); portions[id]=Math.min(12,Math.max(1,(portions[id]||4)+ +t.dataset.p)); render(); }
+});
+document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.ib")){ e.preventDefault(); e.target.click(); }});
+document.addEventListener("input",e=>{ if(e.target.id==="q"){ q=e.target.value; render(); }});
+$("#t-all").onclick=()=>{view="all";location.hash="";render();};
+$("#t-fav").onclick=()=>{view="fav";location.hash="";render();};
+$("#t-next").onclick=()=>{view="next";location.hash="";render();};
+window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0);});
+render();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
