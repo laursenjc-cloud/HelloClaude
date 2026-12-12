@@ -1,0 +1,7 @@
+name = "familiens-opskrifter-api"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+# KV-lageret oprettes automatisk ved første deploy
+[[kv_namespaces]]
+binding = "KV"
