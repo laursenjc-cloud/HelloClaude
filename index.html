@@ -219,6 +219,13 @@ ol.steps strong{font-weight:800}
 .rb[aria-pressed=true]{background:var(--hl);color:var(--on)}
 .card .t{margin-top:34px;width:auto;padding-right:6px;font-size:18px;overflow-wrap:anywhere;hyphens:auto;-webkit-line-clamp:3}
 .card .lab{position:absolute;left:14px;top:20px}
+.car{display:flex;gap:12px;overflow-x:auto;margin:0 -18px;padding:2px 18px 6px;scroll-snap-type:x mandatory;scroll-padding-left:18px;scrollbar-width:none}
+.car::-webkit-scrollbar{display:none}
+.car .card{flex:none;width:200px;height:200px;scroll-snap-align:start}
+.car .card .t{font-size:21px}
+.hrow2{display:flex;justify-content:space-between;align-items:baseline;margin-top:24px}
+.hrow2 h2.s{margin:0 0 12px}
+.more{border:0;background:none;color:var(--hl);font-family:var(--serif);font-weight:700;font-size:14px;cursor:pointer;padding:6px 0}
 </style>
 </head>
 <body>
@@ -237,7 +244,7 @@ let sort = "new"; try{ sort = localStorage.getItem("fam-sort")||"new"; }catch(e)
 let look = "dark"; try{ look = localStorage.getItem("fam-look")||"dark"; }catch(e){}
 function applyLook(){ const d=document.documentElement; if(look==="auto") d.removeAttribute("data-theme"); else d.setAttribute("data-theme",look); const dark = look==="dark" || (look==="auto" && matchMedia("(prefers-color-scheme: dark)").matches); const m=document.getElementById("tc"); if(m) m.setAttribute("content", dark?"#14120f":"#f6f2ee"); }
 applyLook();
-let view = "all", q = "", tag = "", portions = {};
+let view = "all", q = "", tag = "", portions = {}, browse = false;
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -338,10 +345,31 @@ function list(){
   if (s) items = items.filter(r=>(r.title+" "+r.tags.join(" ")+" "+(r.ing||[]).map(i=>i[2]).join(" ")).toLowerCase().includes(s));
   return items;
 }
+const mins = r => { const m=String(r.time||"").match(/\d+/); return m?+m[0]:999; };
+function strip(title,items,more){
+  return `<div class="hrow2"><h2 class="s">${title}</h2>${more||""}</div><div class="car">${items.map(card).join("")}</div>`;
+}
+function landing(){
+  const tags=[...new Set(R.map(r=>r.tags[0]).filter(Boolean))];
+  const newest=R.slice(0,3), o=state.opens||{}, used=R.filter(r=>o[r.id]>0).sort((a,b)=>o[b.id]-o[a.id]).slice(0,5), pick=R[Math.floor(Math.random()*R.length)];
+  const nx=state.next.map(id=>byId[id]).filter(Boolean), fv=state.fav.map(id=>byId[id]).filter(Boolean);
+  return `<div class="pad"><h1>Hvad skal vi<br>have i aften?</h1>
+  <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg" style="margin-top:16px">
+  ${strip("Nyeste",newest,`<button class="more" data-browse>Se alle ${R.length} ›</button>`)}
+  <div class="chips">${tags.map(t=>`<button class="f" data-tag="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join("")}</div>
+  ${used.length?strip("Mest brugte",used):""}
+  ${nx.length?strip("Næste uge",nx):""}
+  ${fv.length?strip("Jeres favoritter",fv):""}
+  <button class="cookbtn" data-browse style="margin-top:22px">Se alle ${R.length} retter</button>
+  <button class="cookbtn" data-open="${pick.id}" style="margin-top:10px;background:var(--surface);color:var(--ink)">🎲 Overrask mig</button>
+  <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p>
+  <div class="look" role="group" aria-label="Udseende"><span>Udseende</span>${[["auto","Auto"],["light","Lys"],["dark","Mørk"]].map(([k,l])=>`<button class="f" data-theme="${k}" aria-pressed="${look===k}">${l}</button>`).join("")}</div></div>`;
+}
 function home(){
+  if(view==="all" && !browse && !q.trim() && !tag) return landing();
   const tags = [...new Set(R.flatMap(r=>r.tags))].sort((a,b)=>a.localeCompare(b,"da"));
   const items = list();
-  return `<div class="pad"><h1>${view==="fav"?"Favoritter":"Familiens opskrifter"}</h1>
+  return `<div class="pad">${view==="all"?`<button class="more" data-home style="margin-top:calc(16px + env(safe-area-inset-top))">‹ Forside</button>`:""}<h1 style="margin-top:6px">${view==="fav"?"Favoritter":"Alle retter"}</h1>
   <p class="lead">${view==="fav"?"Retter I har gemt.":"Find en ret, og læg den på næste uge."}</p>
   <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg">
   <div class="chips"><button class="f" data-tag="" aria-pressed="${tag===""}">Alle</button>${tags.map(t=>`<button class="f" data-tag="${esc(t)}" aria-pressed="${tag===t}">${esc(t)}</button>`).join("")}</div>
@@ -548,7 +576,7 @@ function render(){
   if(keepQ){ const e=$("#q"); e.focus(); e.setSelectionRange(e.value.length,e.value.length); }
 }
 document.addEventListener("click",e=>{
-  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],[data-theme],[data-back],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
+  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],[data-theme],[data-back],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
   if(!t) return;
   if(t.dataset.cook){ if(cookFor!==t.dataset.cook||cookPhase==="end") cookReset(t.dataset.cook); acquireLock(); unlockAudio(); location.hash="k-"+t.dataset.cook; return; }
   if(t.dataset.chk){ const sc=document.querySelector(".ck-body"), y=sc?sc.scrollTop:0; const k=t.dataset.k; cookChk[t.dataset.chk][k]=!cookChk[t.dataset.chk][k]; render(); const sc2=document.querySelector(".ck-body"); if(sc2) sc2.scrollTop=y; return; }
@@ -561,8 +589,10 @@ document.addEventListener("click",e=>{
   if(t.dataset.theme){ look=t.dataset.theme; try{localStorage.setItem("fam-look",look);}catch(e){} applyLook(); render(); return; }
   if(t.dataset.sort){ sort=t.dataset.sort; try{localStorage.setItem("fam-sort",sort);}catch(e){} render(); return; }
   if(t.dataset.open){ state.opens=state.opens||{}; state.opens[t.dataset.open]=(state.opens[t.dataset.open]||0)+1; save(); location.hash="r-"+t.dataset.open; return; }
+  if(t.dataset.browse!==undefined){ browse=true; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.home!==undefined){ browse=false; tag=""; q=""; render(); window.scrollTo(0,0); return; }
   if(t.dataset.back!==undefined){ location.hash=""; return; }
-  if(t.dataset.tag!==undefined){ tag=t.dataset.tag; render(); return; }
+  if(t.dataset.tag!==undefined){ tag=t.dataset.tag; browse=true; render(); return; }
   if(t.dataset.p){ const id=route()||cookRoute(); portions[id]=Math.min(12,Math.max(1,(portions[id]||4)+ +t.dataset.p)); const y=window.scrollY; render(); window.scrollTo(0,y); }
 });
 document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.rb")){ e.preventDefault(); e.target.click(); }});
