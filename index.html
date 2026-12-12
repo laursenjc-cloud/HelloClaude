@@ -28,12 +28,14 @@ input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1.5px solid 
 .f{flex:none;border:0;background:var(--chip);color:var(--ink);font:inherit;font-size:14px;font-weight:500;padding:7px 13px;border-radius:999px;cursor:pointer}
 .f[aria-pressed=true]{background:var(--accent);color:#fff}
 .f:focus-visible,button:focus-visible,.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.grid{display:grid;gap:10px;margin-top:10px}
-.card{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:start;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:14px;border-radius:16px;cursor:pointer}
-.card .w{grid-column:1;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
-.card .t{grid-column:1;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
-.card .m{grid-column:1;font-size:14px;color:var(--muted)}
-.card .st{grid-row:1/4;grid-column:2;display:flex;gap:4px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;aspect-ratio:1/1;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:50px 12px 12px;border-radius:18px;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.card .t{font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.15;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.card .m{font-size:13px;color:var(--muted)}
+.card .st{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.card .ib{width:38px;height:38px;font-size:18px;border-radius:10px}
+.card .tg{font-size:12px;font-weight:700;color:var(--accent);padding-right:0}
+.pos{text-align:center;font-size:13px;color:var(--muted);margin:10px 0 0}
 .ib{border:0;background:var(--chip);color:var(--ink);width:44px;height:44px;border-radius:12px;font-size:20px;cursor:pointer;display:grid;place-items:center}
 .ib[aria-pressed=true]{background:var(--accent);color:#fff}
 .miss{font-size:12px;background:var(--chip);border-radius:6px;padding:2px 7px;color:var(--muted)}
@@ -45,7 +47,6 @@ input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1.5px solid 
 .back{margin:14px 0 0;border:0;background:var(--chip);color:var(--ink);font:inherit;padding:9px 16px;border-radius:999px;cursor:pointer}
 .sheet{margin:12px 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .head{background:var(--accent);color:#fff;padding:24px 20px 20px}
-.head .d{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;opacity:.85}
 .head h2{font-size:clamp(28px,7vw,40px);line-height:1.04;letter-spacing:-.035em;font-weight:800;margin:6px 0 8px;text-wrap:balance}
 .head p{margin:0;opacity:.92}
 .body{padding:16px 20px 22px}
@@ -110,12 +111,13 @@ function fmt(n,unit){
   return String(f>.87?w+1:(f>.13?Math.round(n*10)/10:w)).replace(".",",");
 }
 function card(r){
-  const meta = r.full && r.kcal ? `${r.time} · ${r.kcal} kcal · ${r.protein} protein` : (r.full?"":"Kun retnavn gemt");
+  const meta = r.kcal ? `${r.kcal} kcal · ${r.protein} protein` : "";
   return `<button class="card" data-open="${r.id}">
-    <span class="w">${esc(r.week)}</span><span class="t">${esc(r.title)}</span>
-    <span class="m">${esc(r.tags.join(" · "))}${meta?" · "+esc(meta):""} ${r.full?"":'<span class="miss">opskrift mangler</span>'}</span>
     <span class="st"><span class="ib" role="button" tabindex="0" aria-label="Favorit" aria-pressed="${state.fav.includes(r.id)}" data-fav="${r.id}">${state.fav.includes(r.id)?"♥":"♡"}</span>
     <span class="ib" role="button" tabindex="0" aria-label="Næste uge" aria-pressed="${state.next.includes(r.id)}" data-next="${r.id}">${state.next.includes(r.id)?"✓":"+"}</span></span>
+    <span class="tg">${esc(r.tags.join(" · "))}</span>
+    <span class="t">${esc(r.title)}</span>
+    ${meta?`<span class="m">${esc(meta)}</span>`:""}
   </button>`;
 }
 function list(){
@@ -133,7 +135,7 @@ function home(){
   <p class="lead">${view==="fav"?"Retter I har gemt.":"Find en gammel ret og tilføj den til næste uge."}</p>
   <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg">
   <div class="chips"><button class="f" data-tag="" aria-pressed="${tag===""}">Alle</button>${tags.map(t=>`<button class="f" data-tag="${esc(t)}" aria-pressed="${tag===t}">${esc(t)}</button>`).join("")}</div>
-  <div class="grid">${items.length?items.map(card).join(""):`<p class="empty">${view==="fav"?"Ingen favoritter endnu. Tryk på hjertet ved en ret.":"Ingen retter matcher."}</p>`}</div>
+  <div class="grid">${items.length?items.map(card).join(""):`<p class="empty" style="grid-column:1/-1">${view==="fav"?"Ingen favoritter endnu. Tryk på hjertet ved en ret.":"Ingen retter matcher."}</p>`}</div>
   <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p>`;
 }
 function nextView(){
@@ -147,11 +149,12 @@ function nextView(){
 function detail(id){
   const r = byId[id]; if(!r) return home();
   const p = portions[id]||4;
-  const back = `<button class="back" data-back>← Tilbage</button>`;
+  const ids = navList(); const pos = ids.indexOf(id);
+  const back = `<button class="back" data-back>← Tilbage</button>` + (pos>=0 ? `<p class="pos">${pos+1} / ${ids.length} · stryg til siden for næste ret</p>` : "");
   const actions = `<div class="actions"><button class="pill" data-fav="${id}" aria-pressed="${state.fav.includes(id)}">${state.fav.includes(id)?"♥ Favorit":"♡ Gem som favorit"}</button><button class="pill" data-next="${id}" aria-pressed="${state.next.includes(id)}">${state.next.includes(id)?"✓ På næste uge":"+ Næste uge"}</button></div>`;
-  if(!r.full) return `${back}<div class="sheet"><div class="head"><div class="d">${esc(r.week)}</div><h2>${esc(r.title)}</h2></div><div class="body"><div class="tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div><div class="note">Opskriften er ikke gemt, kun navnet. Bed Claude om at skrive den, så kommer den ind her.</div>${actions}</div></div>`;
+  if(!r.full) return `${back}<div class="sheet"><div class="head"><h2>${esc(r.title)}</h2></div><div class="body"><div class="tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div><div class="note">Opskriften er ikke gemt, kun navnet. Bed Claude om at skrive den, så kommer den ind her.</div>${actions}</div></div>`;
   const stat = (l,v)=>v?`<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`:"";
-  return `${back}<div class="sheet"><div class="head"><div class="d">${esc(r.day||r.week)}</div><h2>${esc(r.title)}</h2>${r.sub?`<p>${esc(r.sub)}</p>`:""}</div>
+  return `${back}<div class="sheet"><div class="head"><h2>${esc(r.title)}</h2>${r.sub?`<p>${esc(r.sub)}</p>`:""}</div>
   <div class="body">
   ${r.time||r.kcal?`<dl class="stats">${stat("I alt",r.time)}${stat("Protein",r.protein)}${stat("Kcal",r.kcal&&String(r.kcal))}${stat("Niveau",r.level)}</dl>`:""}
   <div class="tags">${[...r.tags,...(r.chips||[])].map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
@@ -166,6 +169,7 @@ function detail(id){
   ${r.tip?`<div class="tip"><b>Tip:</b> ${esc(r.tip)}</div>`:""}
   </div></div>`;
 }
+function navList(){ const l=list().map(r=>r.id); return l.length?l:R.map(r=>r.id); }
 function route(){ const m=location.hash.match(/^#r-([\w-]+)$/); return m?m[1]:null; }
 function render(){
   const id = route();
@@ -190,6 +194,17 @@ document.addEventListener("input",e=>{ if(e.target.id==="q"){ q=e.target.value; 
 $("#t-all").onclick=()=>{view="all";location.hash="";render();};
 $("#t-fav").onclick=()=>{view="fav";location.hash="";render();};
 $("#t-next").onclick=()=>{view="next";location.hash="";render();};
+let tx=0,ty=0,tt=0;
+document.addEventListener("touchstart",e=>{ const t=e.touches[0]; tx=t.clientX; ty=t.clientY; tt=Date.now(); },{passive:true});
+document.addEventListener("touchend",e=>{
+  const id=route(); if(!id) return;
+  if(e.target.closest("input,.stepper")) return;
+  const t=e.changedTouches[0], dx=t.clientX-tx, dy=t.clientY-ty;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5||Date.now()-tt>700) return;
+  const ids=navList(), i=ids.indexOf(id); if(i<0) return;
+  const n=ids[(i+(dx<0?1:-1)+ids.length)%ids.length];
+  location.replace("#r-"+n);
+},{passive:true});
 window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0);});
 render();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
