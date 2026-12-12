@@ -607,7 +607,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.rb")){ e.preventDefault(); e.target.click(); }});
 document.addEventListener("input",e=>{ if(e.target.id==="q"){ q=e.target.value; render(); }});
-$("#t-all").onclick=()=>{view="all";location.hash="";render();};
+$("#t-all").onclick=()=>{ if(location.hash){ view="all"; location.hash=""; } else if(view==="all"&&(browse||tag||q.trim())){ browse=false; tag=""; q=""; } else view="all"; render(); window.scrollTo(0,0); };
 $("#t-fav").onclick=()=>{view="fav";location.hash="";render();};
 $("#t-next").onclick=()=>{view="next";location.hash="";render();};
 let tx=0,ty=0,tt=0,inRow=false;
