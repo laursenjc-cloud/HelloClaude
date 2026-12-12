@@ -390,10 +390,9 @@ function home(){
 }
 function nextView(){
   const items = state.next.map(id=>byId[id]).filter(Boolean);
-  const ing = items.filter(r=>r.full);
   return `<div class="pad"><h1>Næste uge</h1><p class="lead">Retter I har valgt til genbrug.</p>
   ${items.length?`<ul class="nl">${items.map(r=>`<li style="${themeStyle(r)}"><span class="em">${ico(theme(r)[2])}</span><button class="link" data-open="${r.id}">${esc(r.title)}</button><button class="x" data-next="${r.id}" aria-label="Fjern">✕</button></li>`).join("")}</ul>`:'<p class="empty">Tryk + ved en ret for at lægge den her.</p>'}
-  ${ing.length?`<h2 class="s">Samlet indkøb · 4 personer</h2><ul class="shop">${ing.flatMap(r=>r.ing.map(i=>`<li><span class="e">${emo(i[2])}</span><span class="amt">${esc(amtText(i))}</span><span>${esc(i[2])}</span></li>`)).join("")}</ul>`:""}</div>`;
+  </div>`;
 }
 function navList(){ const l=list().map(r=>r.id); return l.length?l:R.map(r=>r.id); }
 function detail(id){
