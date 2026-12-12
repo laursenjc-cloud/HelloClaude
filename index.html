@@ -103,6 +103,41 @@ ul.shop li{display:flex;gap:12px;align-items:center;padding:11px 16px;border-bot
 ul.shop li:last-child{border:0}
 ul.shop .e{font-size:24px;width:26px;display:grid;place-items:center;color:var(--muted)}
 ul.shop .amt{width:78px;flex:none;font-weight:600}
+
+/* kogetilstand */
+.cookbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:16px 0 0;padding:17px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-family:var(--serif);font-size:19px;font-weight:600;cursor:pointer}
+.cookbtn .ic{font-size:20px}
+body.cooking{padding-bottom:0;overflow:hidden}
+body.cooking .bar{display:none}
+.cook{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.ck-top{display:flex;align-items:center;gap:12px;padding:12px 14px 6px}
+.ck-top .x{flex:none}
+.ck-prog{flex:1;display:flex;gap:4px}
+.ck-prog i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.ck-prog i.on{background:var(--ink)}
+.ck-body{flex:1;overflow-y:auto;padding:14px 22px 18px;-webkit-overflow-scrolling:touch}
+.ck-eyebrow{font-family:var(--serif);color:var(--muted);font-size:16px}
+.ck-title{font-family:var(--serif);font-weight:500;font-size:32px;line-height:1.1;margin:4px 0 16px;letter-spacing:-.01em}
+.ck-text{font-family:var(--serif);font-size:var(--fs,27px);line-height:1.36;margin:0 0 18px}
+.ck-h{font-family:var(--serif);color:var(--muted);font-size:14px;letter-spacing:.06em;text-transform:uppercase;margin:22px 0 10px}
+.ck-ings{display:flex;flex-wrap:wrap;gap:14px 10px}
+.ck-ings .ing{width:78px}
+.ck-tb{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 6px}
+.tbtn{border:1px solid var(--ink);background:none;color:var(--ink);font-family:var(--serif);font-size:18px;padding:12px 18px;border-radius:999px;cursor:pointer}
+.ck-lock{font-family:var(--serif);color:var(--muted);font-size:14px;margin:16px 0 0}
+.ck-list{margin-top:14px}
+#timers{display:flex;flex-direction:column;gap:8px;padding:0 14px}
+.tm{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:8px 8px 8px 16px}
+.tm b{font-family:var(--serif);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;min-width:74px}
+.tm span{flex:1;font-family:var(--serif);font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm button{border:0;background:var(--chip);color:var(--ink);height:38px;min-width:42px;padding:0 12px;border-radius:19px;font-family:var(--serif);font-size:14px;cursor:pointer}
+.tm.done{background:var(--ink);color:var(--bg);animation:pulse 1s infinite}
+.tm.done span{color:var(--bg)}
+@keyframes pulse{50%{opacity:.6}}
+.ck-nav{display:flex;gap:10px;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+.ck-nav button{flex:1;padding:19px 10px;border:0;border-radius:999px;font-family:var(--serif);font-size:20px;font-weight:600;cursor:pointer;background:var(--chip);color:var(--ink)}
+.ck-nav button.nx{flex:1.6;background:var(--ink);color:var(--bg)}
+.ck-nav button:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -256,6 +291,7 @@ function detail(id){
     ${r.time||r.kcal?`<div class="facts">${stat("Tid",r.time)}${stat("Kcal",r.kcal&&String(r.kcal))}${stat("Protein",protein)}</div>`:""}
     <div class="tags">${[...r.tags,...(r.chips||[])].map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
     ${r.sub?`<p class="desc">${esc(r.sub)}</p>`:""}${r.desc?`<p class="desc">${esc(r.desc)}</p>`:""}
+    ${r.steps&&r.steps.length?`<button class="cookbtn" data-cook="${id}"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3 1-6 1-9Z"/></svg>Start madlavning</button>`:""}
     <div class="hrow"><h2 class="s">Ingredienser</h2>
     <div class="stepper" role="group" aria-label="Portioner"><button data-p="-1" aria-label="Færre">−</button><output>${p} pers.</output><button data-p="1" aria-label="Flere">+</button></div></div>
     <div class="ings">${r.ing.map(i=>`<div class="ing"><div class="c">${emo(i[2])}</div><div class="n">${esc(shortName(i[2]))}</div><div class="a">${esc(amtText(i,p))||"&nbsp;"}</div></div>`).join("")}</div>
@@ -266,8 +302,108 @@ function detail(id){
     <p class="sync">Stryg til siden for næste ret</p>
   </div>`;
 }
+
+/* ---------- Kogetilstand ---------- */
+const NOSLEEP="data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAOxbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAtt0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAQAAABAAAAAAJTbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAoAAAAUABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAAB/m1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAb5zdGJsAAAAvnN0c2QAAAAAAAAAAQAAAK5hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANGF2Y0MBZAAK/+EAF2dkAAqs2V7ARAAAAwAEAAADACg8SJZYAQAGaOvjyyLA/fj4AAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAAz4AAAM+AAAABhzdHRzAAAAAAAAAAEAAAAKAAAIAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAYGN0dHMAAAAAAAAACgAAAAEAABAAAAAAAQAAKAAAAAABAAAQAAAAAAEAAAAAAAAAAQAACAAAAAABAAAoAAAAAAEAABAAAAAAAQAAAAAAAAABAAAIAAAAAAEAABAAAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAAKAAAAAQAAADxzdHN6AAAAAAAAAAAAAAAKAAACxAAAAAwAAAAMAAAADAAAAAwAAAASAAAADgAAAAwAAAAMAAAAEgAAABRzdGNvAAAAAAAAAAEAAAPhAAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2MC4xNi4xMDAAAAAIZnJlZQAAA0ZtZGF0AAACrQYF//+p3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NCByMzEwOCAzMWUxOWY5IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlsZWZ0IDIwMDMtMjAyMyAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTEgcmVmPTMgZGVibG9jaz0xOjA6MCBhbmFseXNlPTB4MzoweDExMyBtZT1oZXggc3VibWU9NyBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MSA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tMiB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MSBiX2JpYXM9MCBkaXJlY3Q9MSB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTI1MCBrZXlpbnRfbWluPTUgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAPZYiEABP//vexj4FNy0hNAAAACEGaJGxBL/7gAAAACEGeQniCH6uBAAAACAGeYXRD/7OAAAAACAGeY2pD/7OBAAAADkGaaEmoQWiZTAgh//7hAAAACkGehkURLBD/q4EAAAAIAZ6ldEP/s4EAAAAIAZ6nakP/s4AAAAAOQZqpSahBbJlMCH///uA=";
+let cookStep=0, fsIdx=1; try{ fsIdx=+(localStorage.getItem("fam-fs")||1); }catch(e){}
+const FS=[22,27,33];
+const STOPW=new Set(["frisk","revet","hakket","hakkede","fintsnittet","skyllet","pillede","pillet","frost","frosne","optøet","tørvægt","små","lille","stor","store","grøn","rød","gul","gult","sorte","hvid","let","baby","evt","afskallede","afskallet","tynde","tern","strimler","buketter","skiver","både","skindfri","stykker","stykke","medaljoner","neutral","rå","valgfrit","krydderiblanding","pose","bundt"]);
+function stemRes(name){
+  const words=name.toLowerCase().replace(/\(.*?\)/g," ").split(/[^a-zæøå0-9–%]+/).filter(w=>w.length>=3&&!/^\d/.test(w)&&!STOPW.has(w)&&!/^(spsk|tsk|dåse|dåser|fed|stk)$/.test(w));
+  const out=[];
+  for(const w of words){
+    if(w.endsWith("ris")&&w.length>=3){ out.push(/(^|[^a-zæøå])ris(ene|en)?($|[^a-zæøå])/); continue; }
+    const st = w.startsWith("peberfrugt")?"peberfrugt":w.slice(0,5);
+    out.push(new RegExp("(^|[^a-zæøå])"+st));
+    if(w.length>=8) out.push(new RegExp(w.slice(-5)));
+    if(w.endsWith("olie")) out.push(/olie/);
+  }
+  return out;
+}
+function stepIngs(r,s){ const t=(s[0]+" "+s[1]).toLowerCase(); return r.ing.filter(i=>stemRes(i[2]).some(re=>re.test(t))); }
+function durations(t){
+  const out=[], seen=new Set(), re=/(\d+)(?:\s*[–-]\s*(\d+))?\s*(min(?:utter)?|sek(?:under)?)\b/gi; let m;
+  while((m=re.exec(t))){ const secs=(/^m/i.test(m[3])?60:1)*(+m[1]); if(seen.has(secs)||secs<5) continue; seen.add(secs); out.push({secs,label:m[0]}); }
+  return out;
+}
+/* skærm tændt */
+let wl=null, wlOk=false, nsVideo=null;
+function lockNote(){ const e=document.getElementById("lockNote"); if(e) e.textContent = wlOk ? "Skærmen holdes tændt, mens du laver mad." : "Kunne ikke holde skærmen tændt. Den kan slukke af sig selv."; }
+function startNoSleep(){
+  try{
+    if(!nsVideo){ nsVideo=document.createElement("video"); nsVideo.setAttribute("playsinline",""); nsVideo.setAttribute("muted",""); nsVideo.muted=true; nsVideo.loop=true; nsVideo.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"; nsVideo.src=NOSLEEP; document.body.appendChild(nsVideo); }
+    const pr=nsVideo.play(); if(pr&&pr.then) pr.then(()=>{wlOk=true;lockNote();}).catch(()=>{wlOk=false;lockNote();});
+  }catch(e){ wlOk=false; lockNote(); }
+}
+async function acquireLock(){
+  if(wl&&!wl.released) { wlOk=true; lockNote(); return; }
+  try{ if("wakeLock" in navigator){ wl=await navigator.wakeLock.request("screen"); wlOk=true; wl.addEventListener("release",()=>{wlOk=false;}); lockNote(); return; } }catch(e){}
+  startNoSleep();
+}
+function releaseLock(){ try{ wl&&wl.release(); }catch(e){} wl=null; try{ nsVideo&&nsVideo.pause(); }catch(e){} wlOk=false; }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&cookRoute()) acquireLock(); });
+/* timere */
+let timers=[], tmSeq=0, ac=null;
+function unlockAudio(){ try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==="suspended") ac.resume(); }catch(e){} }
+function beep(){
+  try{ unlockAudio(); [0,.28,.56].forEach(d=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type="sine"; o.frequency.value=880; g.gain.value=.25; o.connect(g); g.connect(ac.destination); o.start(ac.currentTime+d); o.stop(ac.currentTime+d+.16); }); }catch(e){}
+  try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){}
+}
+const mmss = ms => { const s=Math.max(0,Math.ceil(ms/1000)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+function renderTimers(){
+  const el=document.getElementById("timers"); if(!el) return;
+  el.innerHTML=timers.map(t=>`<div class="tm ${t.done?"done":""}"><b>${t.done?"Færdig":mmss(t.end-Date.now())}</b><span>${esc(t.label)}</span>${t.done?"":`<button data-tm-add="${t.id}">+1 min</button>`}<button data-tm-x="${t.id}" aria-label="Fjern">${t.done?"OK":"✕"}</button></div>`).join("");
+}
+setInterval(()=>{
+  const now=Date.now(); let ch=false;
+  for(const t of timers){
+    if(!t.done&&now>=t.end){ t.done=true; t.rings=0; t.next=now; ch=true; }
+    if(t.done&&t.rings<8&&now>=t.next){ beep(); t.rings++; t.next=now+3000; }
+  }
+  if(ch||timers.length) renderTimers();
+},500);
+function addTimer(secs,label){ unlockAudio(); timers.push({id:++tmSeq,label,end:Date.now()+secs*1000,done:false,rings:0,next:0}); renderTimers(); }
+
+function cookRoute(){ const m=location.hash.match(/^#k-([\w-]+)$/); return m?m[1]:null; }
+function cookView(id){
+  const r=byId[id]; if(!r||!r.steps||!r.steps.length) return home();
+  const p=portions[id]||4, n=r.steps.length, last=n+1;
+  cookStep=Math.max(0,Math.min(last,cookStep));
+  let body="";
+  if(cookStep===0){
+    body=`<div class="ck-eyebrow">${esc(r.title)}</div><h2 class="ck-title">Gør klar</h2>
+    <div class="stepper" role="group" aria-label="Portioner"><button data-p="-1" aria-label="Færre">−</button><output>${p} pers.</output><button data-p="1" aria-label="Flere">+</button></div>
+    <ul class="shop ck-list">${r.ing.map(i=>`<li><span class="e">${emo(i[2])}</span><span class="amt">${esc(amtText(i,p))}</span><span>${esc(i[2])}</span></li>`).join("")}</ul>
+    <p class="ck-lock" id="lockNote"></p>`;
+  } else if(cookStep===last){
+    body=`<div class="ck-eyebrow">${esc(r.title)}</div><h2 class="ck-title">Velbekomme</h2><p class="ck-text">Så er der serveret.</p>`;
+  } else {
+    const s=r.steps[cookStep-1], ings=stepIngs(r,s), durs=durations(s[0]+" "+s[1]);
+    body=`<div class="ck-eyebrow">Trin ${cookStep} af ${n}</div>${s[0]?`<h2 class="ck-title">${esc(s[0])}</h2>`:""}
+    <p class="ck-text">${esc(s[1])}</p>
+    ${durs.length?`<div class="ck-tb">${durs.map(d=>`<button class="tbtn" data-tm="${d.secs}" data-tl="${esc(s[0]||("Trin "+cookStep))}">⏱ Timer ${esc(d.label)}</button>`).join("")}</div>`:""}
+    ${ings.length?`<div class="ck-h">Til dette trin${p!==4?" · "+p+" pers.":""}</div><div class="ck-ings">${ings.map(i=>`<div class="ing"><div class="c">${emo(i[2])}</div><div class="n">${esc(shortName(i[2]))}</div><div class="a">${esc(amtText(i,p))||"&nbsp;"}</div></div>`).join("")}</div>`:""}
+    ${p!==4?`<p class="ck-lock">Mængder i teksten er til 4 personer.</p>`:""}`;
+  }
+  return `<div class="cook" style="${themeStyle(r)};--fs:${FS[fsIdx]}px">
+    <div class="ck-top"><button class="x" data-ck="close" aria-label="Luk">✕</button><div class="ck-prog">${Array.from({length:n+1},(_,i)=>`<i class="${i<=Math.min(cookStep,n)?"on":""}"></i>`).join("")}</div><button class="x" data-ck="fs" aria-label="Tekststørrelse" style="font-family:var(--serif);font-size:15px">Aa</button></div>
+    <div class="ck-body">${body}</div>
+    <div id="timers"></div>
+    <div class="ck-nav"><button data-ck="prev" ${cookStep===0?"disabled":""}>‹ Forrige</button><button class="nx" data-ck="next">${cookStep===0?"Start ›":cookStep===n?"Færdig ›":cookStep===last?"Luk":"Næste ›"}</button></div></div>`;
+}
+function cookGo(d){ const id=cookRoute(); if(!id) return; const n=byId[id].steps.length; if(d>0&&cookStep>=n+1){ location.hash="r-"+id; return; } cookStep=Math.max(0,Math.min(n+1,cookStep+d)); render(); }
+
 function route(){ const m=location.hash.match(/^#r-([\w-]+)$/); return m?m[1]:null; }
 function render(){
+  const kid = cookRoute();
+  if(kid){
+    document.body.classList.add("cooking");
+    $("#app").innerHTML = cookView(kid);
+    renderTimers(); lockNote();
+    if(!wlOk) acquireLock();
+    return;
+  }
+  document.body.classList.remove("cooking"); releaseLock();
   const id = route();
   const keepQ = document.activeElement && document.activeElement.id==="q";
   $("#app").innerHTML = id ? detail(id) : (view==="next" ? nextView() : home());
@@ -276,8 +412,13 @@ function render(){
   if(keepQ){ const e=$("#q"); e.focus(); e.setSelectionRange(e.value.length,e.value.length); }
 }
 document.addEventListener("click",e=>{
-  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],[data-theme],[data-back],[data-p]");
+  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],[data-theme],[data-back],[data-p],[data-cook],[data-ck],[data-tm],[data-tm-add],[data-tm-x]");
   if(!t) return;
+  if(t.dataset.cook){ cookStep=0; acquireLock(); unlockAudio(); location.hash="k-"+t.dataset.cook; return; }
+  if(t.dataset.ck){ const a=t.dataset.ck; if(a==="close"){ location.hash="r-"+cookRoute(); } else if(a==="next") cookGo(1); else if(a==="prev") cookGo(-1); else if(a==="fs"){ fsIdx=(fsIdx+1)%FS.length; try{localStorage.setItem("fam-fs",fsIdx);}catch(e){} render(); } return; }
+  if(t.dataset.tm){ addTimer(+t.dataset.tm,t.dataset.tl||"Timer"); return; }
+  if(t.dataset.tmAdd){ const tt=timers.find(x=>x.id==t.dataset.tmAdd); if(tt){ tt.end+=60000; renderTimers(); } return; }
+  if(t.dataset.tmX){ timers=timers.filter(x=>x.id!=t.dataset.tmX); renderTimers(); return; }
   if(t.dataset.fav){ e.stopPropagation(); toggle("fav",t.dataset.fav); return; }
   if(t.dataset.next){ e.stopPropagation(); toggle("next",t.dataset.next); return; }
   if(t.dataset.theme){ look=t.dataset.theme; try{localStorage.setItem("fam-look",look);}catch(e){} applyLook(); render(); return; }
@@ -285,7 +426,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.open){ state.opens=state.opens||{}; state.opens[t.dataset.open]=(state.opens[t.dataset.open]||0)+1; save(); location.hash="r-"+t.dataset.open; return; }
   if(t.dataset.back!==undefined){ location.hash=""; return; }
   if(t.dataset.tag!==undefined){ tag=t.dataset.tag; render(); return; }
-  if(t.dataset.p){ const id=route(); portions[id]=Math.min(12,Math.max(1,(portions[id]||4)+ +t.dataset.p)); const y=window.scrollY; render(); window.scrollTo(0,y); }
+  if(t.dataset.p){ const id=route()||cookRoute(); portions[id]=Math.min(12,Math.max(1,(portions[id]||4)+ +t.dataset.p)); const y=window.scrollY; render(); window.scrollTo(0,y); }
 });
 document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.rb")){ e.preventDefault(); e.target.click(); }});
 document.addEventListener("input",e=>{ if(e.target.id==="q"){ q=e.target.value; render(); }});
@@ -295,6 +436,8 @@ $("#t-next").onclick=()=>{view="next";location.hash="";render();};
 let tx=0,ty=0,tt=0,inRow=false;
 document.addEventListener("touchstart",e=>{ const t=e.touches[0]; tx=t.clientX; ty=t.clientY; tt=Date.now(); inRow=!!e.target.closest(".ings"); },{passive:true});
 document.addEventListener("touchend",e=>{
+  const kid=cookRoute();
+  if(kid){ const t0=e.changedTouches[0], ddx=t0.clientX-tx, ddy=t0.clientY-ty; if(Math.abs(ddx)>=60&&Math.abs(ddx)>=Math.abs(ddy)*1.5&&Date.now()-tt<=700&&!e.target.closest(".stepper")) cookGo(ddx<0?1:-1); return; }
   const id=route(); if(!id||inRow) return;
   if(e.target.closest("input,.stepper")) return;
   const t=e.changedTouches[0], dx=t.clientX-tx, dy=t.clientY-ty;
