@@ -10,80 +10,96 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Opskrifter">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#0b6b3d">
+<meta name="theme-color" content="#f6f2ee">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--bg:#faf8f4;--surface:#fff;--ink:#1f1f1f;--muted:#6b665e;--chip:#efe9de;--line:#e4ded2;--accent:#0b6b3d;--font:"Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#171614;--surface:#211f1c;--ink:#f2eee6;--muted:#a29b8e;--chip:#2e2b26;--line:#35322c;--accent:#4cc486;color-scheme:dark}}
+:root{--bg:#f6f2ee;--surface:#fff;--ink:#17140f;--muted:#7a736a;--line:#e6dfd7;--chip:#ebe5dd;--accent:#17140f;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#161411;--surface:#211e1a;--ink:#f3eee6;--muted:#a59d90;--line:#302c26;--chip:#2b2722;--accent:#f3eee6;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--font);padding-bottom:calc(84px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
-main{max-width:720px;margin:0 auto;padding:0 14px}
-h1{font-size:30px;letter-spacing:-.035em;font-weight:800;margin:22px 0 4px}
-.lead{color:var(--muted);margin:0 0 14px;font-size:15px}
-input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto}
+.pad{padding:0 18px}
+button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1{font-family:var(--serif);font-weight:500;font-size:38px;line-height:1.05;letter-spacing:-.02em;margin:calc(26px + env(safe-area-inset-top)) 0 6px}
+.lead{color:var(--muted);margin:0 0 16px;font-size:15px}
+input[type=search]{width:100%;font:inherit;font-size:16px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);-webkit-appearance:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 18px 4px;margin:0 -18px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.f{flex:none;border:0;background:var(--chip);color:var(--ink);font:inherit;font-size:14px;font-weight:500;padding:7px 13px;border-radius:999px;cursor:pointer}
-.f[aria-pressed=true]{background:var(--accent);color:#fff}
-.f:focus-visible,button:focus-visible,.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
-.card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;aspect-ratio:1/1;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:50px 12px 12px;border-radius:18px;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
-.card .t{font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.15;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.card .m{font-size:13px;color:var(--muted)}
-.card .st{position:absolute;top:8px;right:8px;display:flex;gap:4px}
-.card .ib{width:38px;height:38px;font-size:18px;border-radius:10px}
-.card .tg{font-size:12px;font-weight:700;color:var(--accent);padding-right:0}
-.sort{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px;color:var(--muted)}
-.pos{text-align:center;font-size:13px;color:var(--muted);margin:10px 0 0}
-.ib{border:0;background:var(--chip);color:var(--ink);width:44px;height:44px;border-radius:12px;font-size:20px;cursor:pointer;display:grid;place-items:center}
-.ib[aria-pressed=true]{background:var(--accent);color:#fff}
-.miss{font-size:12px;background:var(--chip);border-radius:6px;padding:2px 7px;color:var(--muted)}
-.empty{color:var(--muted);padding:30px 0;text-align:center}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
-.bar div{max-width:720px;margin:0 auto;display:flex;gap:8px;padding:10px 14px}
-.bar button{flex:1;font-size:15px;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;background:var(--chip);color:var(--ink);cursor:pointer}
-.bar button[aria-current=true]{background:var(--accent);color:#fff}
-.back{margin:14px 0 0;border:0;background:var(--chip);color:var(--ink);font:inherit;padding:9px 16px;border-radius:999px;cursor:pointer}
-.sheet{margin:12px 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
-.head{background:var(--accent);color:#fff;padding:24px 20px 20px}
-.head h2{font-size:clamp(28px,7vw,40px);line-height:1.04;letter-spacing:-.035em;font-weight:800;margin:6px 0 8px;text-wrap:balance}
-.head p{margin:0;opacity:.92}
-.body{padding:16px 20px 22px}
-.stats{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.stats dt{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.stats dd{margin:0;font-size:19px;font-weight:700}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tag{background:var(--chip);padding:5px 11px;border-radius:8px;font-size:14px}
-.desc{color:var(--muted);font-size:15px;margin:0 0 4px}
-h3{font-size:21px;letter-spacing:-.03em;font-weight:800;margin:18px 0 8px}
-.stepper{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;margin-bottom:6px}
-.stepper button{width:44px;height:44px;border:0;background:var(--chip);color:var(--ink);font-size:22px;cursor:pointer}
-.stepper output{min-width:50px;text-align:center;font-weight:700}
-ul.ing{list-style:none;margin:0;padding:0}
-ul.ing li{display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
-ul.ing li:last-child{border:0}
-.amt{width:92px;flex:none;font-weight:700}
-ol.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:14px}
-ol.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px}
-ol.steps li::before{content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800}
-ol.steps strong{display:block}
-.tip,.gear,.note{margin-top:16px;padding:12px 14px;background:var(--chip);border-radius:10px;font-size:15px}
-.tip{border-left:4px solid var(--accent);border-radius:0 10px 10px 0}
-.actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-.pill{border:0;background:var(--chip);color:var(--ink);font:inherit;font-weight:700;padding:12px 16px;border-radius:12px;cursor:pointer}
-.pill[aria-pressed=true]{background:var(--accent);color:#fff}
-.sync{font-size:12px;color:var(--muted);margin:18px 0}
-.nl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);list-style:none}
-.nl{padding:0;margin:0}
-.link{border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer;padding:6px 0}
+.f{flex:none;border:0;background:var(--chip);color:var(--ink);font:inherit;font-size:14px;padding:8px 15px;border-radius:999px;cursor:pointer}
+.f[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sort{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted);overflow-x:auto;scrollbar-width:none}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:1/1;text-align:left;width:100%;border:0;color:#fff;padding:14px;border-radius:24px;cursor:pointer;overflow:hidden;background:var(--c1)}
+.card::before{content:"";position:absolute;inset:0;background:linear-gradient(150deg,var(--c1),var(--c2));z-index:0}
+.card>*{position:relative;z-index:1}
+.card .em{position:absolute;top:12px;left:12px;width:48px;height:48px;border-radius:50%;background:#fffffff2;display:grid;place-items:center;font-size:25px;box-shadow:0 3px 10px #0003}
+.card .t{font-family:var(--serif);font-size:19px;font-weight:500;line-height:1.15;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.card .m{font-size:12px;opacity:.82;margin-top:5px}
+.card .st{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.rb{border:0;width:34px;height:34px;border-radius:50%;background:#ffffff38;color:#fff;font-size:16px;cursor:pointer;display:grid;place-items:center;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.rb[aria-pressed=true]{background:#fff;color:#17140f}
+.empty{color:var(--muted);padding:34px 0;text-align:center;grid-column:1/-1}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 14px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+.bar div{max-width:420px;margin:0 auto;display:flex;gap:4px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:0 8px 28px #0002;pointer-events:auto}
+.bar button{flex:1;border:0;border-radius:999px;padding:12px 6px;font-size:14px;font-weight:600;background:none;color:var(--muted);cursor:pointer;white-space:nowrap}
+.bar button[aria-current=true]{background:var(--ink);color:var(--bg)}
+/* detail */
+.hero{position:relative;height:340px;color:#fff;background:linear-gradient(160deg,var(--c1),var(--c2));overflow:hidden;border-radius:0 0 34px 34px}
+.hero .plate{position:absolute;left:50%;top:calc(52px + env(safe-area-inset-top));width:176px;height:176px;margin-left:-88px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:92px;box-shadow:0 14px 40px #0004,inset 0 0 0 10px #f3efe9}
+.hero .ttl{position:absolute;left:20px;right:20px;bottom:24px;font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.05;letter-spacing:-.015em;text-wrap:balance;text-shadow:0 2px 14px #0003}
+.hero .top{position:absolute;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center}
+.hero .top .rb{width:40px;height:40px;font-size:18px}
+.hero .pos{font-size:12px;opacity:.85}
+.hero .r{display:flex;gap:8px}
+.sheet{padding:22px 18px 10px}
+.facts{display:flex;gap:10px;margin-bottom:14px}
+.facts div{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:11px 8px;text-align:center}
+.facts b{display:block;font-family:var(--serif);font-weight:500;font-size:22px;line-height:1.1}
+.facts span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.tag{background:var(--chip);padding:5px 12px;border-radius:999px;font-size:13px}
+.desc{color:var(--muted);margin:0 0 6px}
+h2.s{font-family:var(--serif);font-weight:500;font-size:24px;letter-spacing:-.01em;margin:26px 0 12px}
+.hrow{display:flex;justify-content:space-between;align-items:center}
+.hrow h2.s{margin:26px 0 12px}
+.stepper{display:inline-flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:999px;margin-top:14px}
+.stepper button{width:38px;height:38px;border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer;border-radius:50%}
+.stepper output{min-width:64px;text-align:center;font-size:14px;font-weight:600}
+.ings{display:flex;gap:14px;overflow-x:auto;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-left:18px}
+.ings::-webkit-scrollbar{display:none}
+.ing{flex:none;width:76px;text-align:center;scroll-snap-align:start}
+.ing .c{width:68px;height:68px;border-radius:50%;background:var(--surface);margin:0 auto 7px;display:grid;place-items:center;font-size:32px;box-shadow:0 3px 12px #0000001a;border:1px solid var(--line)}
+.ing .n{font-size:12px;line-height:1.2;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.ing .a{font-size:11px;color:var(--muted);margin-top:2px}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:18px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:14px;align-items:start}
+ol.steps li::before{content:counter(s);width:30px;height:30px;border-radius:7px;background:#17140f;color:#fff;display:grid;place-items:center;font-family:var(--serif);font-style:italic;font-size:16px}
+ol.steps strong{display:block;font-family:var(--serif);font-weight:600;font-size:17px;margin-bottom:1px}
+ol.steps span{font-size:15px;line-height:1.55}
+.tip,.gear,.note{margin-top:20px;padding:15px 17px;background:var(--surface);border:1px solid var(--line);border-radius:20px;font-size:14.5px}
+.tip b,.gear b{font-family:var(--serif);font-weight:600;font-size:16px}
+.sync{font-size:12px;color:var(--muted);margin:20px 0 6px;text-align:center}
+/* næste uge */
+.nl{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.nl li{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:10px 10px 10px 12px}
+.nl .em{width:46px;height:46px;border-radius:50%;background:linear-gradient(150deg,var(--c1),var(--c2));display:grid;place-items:center;font-size:23px;flex:none}
+.link{flex:1;border:0;background:none;color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.2;text-align:left;cursor:pointer;padding:6px 0}
+.x{border:0;background:var(--chip);color:var(--ink);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:14px}
+ul.shop{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:22px}
+ul.shop li{display:flex;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);font-size:15px}
+ul.shop li:last-child{border:0}
+ul.shop .e{font-size:20px;width:26px;text-align:center}
+ul.shop .amt{width:78px;flex:none;font-weight:600}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <nav class="bar" aria-label="Menu"><div>
-<button id="t-all" aria-current="true">Alle</button>
+<button id="t-all" aria-current="true">Opskrifter</button>
 <button id="t-fav">♥ Favoritter</button>
 <button id="t-next">Næste uge <span id="nc"></span></button>
 </div></nav>
@@ -100,6 +116,28 @@ const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 try { const l = JSON.parse(localStorage.getItem("fam-opskrifter")||"null"); if (l && l.fav && l.next) state = {opens:{},...l}; } catch(e){}
 function save(){ try { localStorage.setItem("fam-opskrifter", JSON.stringify(state)); } catch(e){} }
 
+/* Farve og emoji pr. ret */
+const THEME = {Fisk:["#4d7b82","#2f5560","🐟"],Kylling:["#c28a2e","#8f5f17","🍗"],Oksekød:["#a24b3b","#73301f","🥩"],Kalkun:["#b9693a","#86421c","🦃"],Svin:["#b27382","#7d4555","🐖"],Rejer:["#d0705a","#a24634","🦐"],And:["#715069","#47304a","🦆"]};
+const FALLBACK=["#5f7a5b","#3d553a","🍽️"];
+const theme = r => THEME[r.tags[0]] || THEME[r.tags[1]] || FALLBACK;
+const themeStyle = r => {const t=theme(r);return `--c1:${t[0]};--c2:${t[1]}`;};
+
+const EMOJI = [
+ [/hvidløg/,"🧄"],[/rødløg|løg|forårsløg/,"🧅"],[/kokos/,"🥥"],[/risnudler|nudler|pasta|spaghetti/,"🍝"],
+ [/laks|torsk|sej/,"🐟"],[/reje/,"🦐"],[/andekød|andeskind|andefedt/,"🦆"],[/kylling/,"🍗"],[/kalkun/,"🦃"],
+ [/svinemørbrad|svin/,"🐖"],[/oksekød|hakkebøf|hakket/,"🥩"],[/peberfrugt/,"🫑"],[/chili|sriracha|gochujang/,"🌶️"],
+ [/ris\b|jasmin|basmati/,"🍚"],[/broccoli/,"🥦"],[/gulerod/,"🥕"],[/kartof/,"🥔"],[/tomat/,"🍅"],
+ [/spinat|salat|spidskål|pak choi|rødkål|kål/,"🥬"],[/citron|lime/,"🍋"],[/æg\b|æggehvide/,"🥚"],
+ [/mozzarella|feta|parmesan|ost\b/,"🧀"],[/skyr|yoghurt|mælk|fløde/,"🥛"],[/agurk|squash/,"🥒"],[/majs/,"🌽"],
+ [/bønner|kikærter|edamame/,"🫘"],[/champignon/,"🍄"],[/æble/,"🍎"],[/honning/,"🍯"],[/ingefær/,"🫚"],
+ [/basilikum|dild|persille|koriander|mynte|timian|oregano|pesto|krydderurter/,"🌿"],[/peanuts|sesamfrø/,"🥜"],
+ [/tortilla|burgerbolle|rasp|brød/,"🍞"],[/bulgur|couscous|havregryn|mel\b|majsstivelse|maizena/,"🌾"],
+ [/soja|sauce|fond|eddike|balsamico|karrypasta|puré|fiskesauce/,"🫙"],[/olie|olivenolie|andefedt/,"🫒"],
+ [/salt|peber|krydder|paprika|chilipulver|spidskommen|sukker|stjerneanis/,"🧂"]
+];
+const emo = n => { const s=n.toLowerCase(); for(const [re,e] of EMOJI) if(re.test(s)) return e; return "🍽️"; };
+function shortName(n){ let s=n.replace(/\(.*?\)/g,"").split(",")[0].trim(); if(s.length>26) s=s.slice(0,25)+"…"; return s.charAt(0).toUpperCase()+s.slice(1); }
+
 function toggle(key,id){
   const a = state[key], i = a.indexOf(id);
   if (i<0) a.push(id); else a.splice(i,1);
@@ -112,12 +150,14 @@ function fmt(n,unit){
   if(h) return (w||"")+h;
   return String(f>.87?w+1:(f>.13?Math.round(n*10)/10:w)).replace(".",",");
 }
+const amtText = (i,p=4) => i[0]==null ? "" : fmt(i[0]*p/4,i[1])+(i[1]?" "+i[1]:"");
+
 function card(r){
   const meta = r.kcal ? `${r.kcal} kcal · ${r.protein} protein` : "";
-  return `<button class="card" data-open="${r.id}">
-    <span class="st"><span class="ib" role="button" tabindex="0" aria-label="Favorit" aria-pressed="${state.fav.includes(r.id)}" data-fav="${r.id}">${state.fav.includes(r.id)?"♥":"♡"}</span>
-    <span class="ib" role="button" tabindex="0" aria-label="Næste uge" aria-pressed="${state.next.includes(r.id)}" data-next="${r.id}">${state.next.includes(r.id)?"✓":"+"}</span></span>
-    <span class="tg">${esc(r.tags.join(" · "))}</span>
+  return `<button class="card" data-open="${r.id}" style="${themeStyle(r)}">
+    <span class="em">${theme(r)[2]}</span>
+    <span class="st"><span class="rb" role="button" tabindex="0" aria-label="Favorit" aria-pressed="${state.fav.includes(r.id)}" data-fav="${r.id}">${state.fav.includes(r.id)?"♥":"♡"}</span>
+    <span class="rb" role="button" tabindex="0" aria-label="Næste uge" aria-pressed="${state.next.includes(r.id)}" data-next="${r.id}">${state.next.includes(r.id)?"✓":"+"}</span></span>
     <span class="t">${esc(r.title)}</span>
     ${meta?`<span class="m">${esc(meta)}</span>`:""}
   </button>`;
@@ -136,46 +176,47 @@ function list(){
 function home(){
   const tags = [...new Set(R.flatMap(r=>r.tags))].sort((a,b)=>a.localeCompare(b,"da"));
   const items = list();
-  return `<h1>${view==="fav"?"Favoritter":"Familiens opskrifter"}</h1>
-  <p class="lead">${view==="fav"?"Retter I har gemt.":"Find en gammel ret og tilføj den til næste uge."}</p>
+  return `<div class="pad"><h1>${view==="fav"?"Favoritter":"Familiens opskrifter"}</h1>
+  <p class="lead">${view==="fav"?"Retter I har gemt.":"Find en ret, og læg den på næste uge."}</p>
   <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg">
   <div class="chips"><button class="f" data-tag="" aria-pressed="${tag===""}">Alle</button>${tags.map(t=>`<button class="f" data-tag="${esc(t)}" aria-pressed="${tag===t}">${esc(t)}</button>`).join("")}</div>
-  <div class="sort" role="group" aria-label="Sortér"><span>Sortér:</span>${[["new","Nyeste"],["used","Mest brugte"],["az","A–Z"]].map(([k,l])=>`<button class="f" data-sort="${k}" aria-pressed="${sort===k}">${l}</button>`).join("")}</div>
-  <div class="grid">${items.length?items.map(card).join(""):`<p class="empty" style="grid-column:1/-1">${view==="fav"?"Ingen favoritter endnu. Tryk på hjertet ved en ret.":"Ingen retter matcher."}</p>`}</div>
-  <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p>`;
+  <div class="sort" role="group" aria-label="Sortér"><span>Sortér</span>${[["new","Nyeste"],["used","Mest brugte"],["az","A–Z"]].map(([k,l])=>`<button class="f" data-sort="${k}" aria-pressed="${sort===k}">${l}</button>`).join("")}</div>
+  <div class="grid">${items.length?items.map(card).join(""):`<p class="empty">${view==="fav"?"Ingen favoritter endnu. Tryk på hjertet ved en ret.":"Ingen retter matcher."}</p>`}</div>
+  <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p></div>`;
 }
 function nextView(){
   const items = state.next.map(id=>byId[id]).filter(Boolean);
   const ing = items.filter(r=>r.full);
-  return `<h1>Næste uge</h1><p class="lead">Retter I har valgt til genbrug.</p>
-  ${items.length?`<ul class="nl">${items.map(r=>`<li><button class="link" data-open="${r.id}">${esc(r.title)}</button><button class="ib" data-next="${r.id}" aria-label="Fjern">✕</button></li>`).join("")}</ul>`:'<p class="empty">Tryk + ved en ret for at lægge den her.</p>'}
-  ${items.some(r=>!r.full)?'<div class="note">Nogle retter har kun navn gemt. De mangler opskrift og ingredienser, så bed Claude om at skrive dem.</div>':""}
-  ${ing.length?`<h3>Samlet indkøb (4 personer)</h3><ul class="ing">${ing.flatMap(r=>r.ing.map(i=>`<li><span class="amt">${i[0]==null?"":fmt(i[0],i[1])+" "+i[1]}</span><span>${esc(i[2])} <small style="color:var(--muted)">· ${esc(r.title.split(" ")[0])}</small></span></li>`)).join("")}</ul>`:""}`;
+  return `<div class="pad"><h1>Næste uge</h1><p class="lead">Retter I har valgt til genbrug.</p>
+  ${items.length?`<ul class="nl">${items.map(r=>`<li style="${themeStyle(r)}"><span class="em">${theme(r)[2]}</span><button class="link" data-open="${r.id}">${esc(r.title)}</button><button class="x" data-next="${r.id}" aria-label="Fjern">✕</button></li>`).join("")}</ul>`:'<p class="empty">Tryk + ved en ret for at lægge den her.</p>'}
+  ${ing.length?`<h2 class="s">Samlet indkøb · 4 personer</h2><ul class="shop">${ing.flatMap(r=>r.ing.map(i=>`<li><span class="e">${emo(i[2])}</span><span class="amt">${esc(amtText(i))}</span><span>${esc(i[2])}</span></li>`)).join("")}</ul>`:""}</div>`;
 }
+function navList(){ const l=list().map(r=>r.id); return l.length?l:R.map(r=>r.id); }
 function detail(id){
   const r = byId[id]; if(!r) return home();
   const p = portions[id]||4;
-  const ids = navList(); const pos = ids.indexOf(id);
-  const back = `<button class="back" data-back>← Tilbage</button>` + (pos>=0 ? `<p class="pos">${pos+1} / ${ids.length} · stryg til siden for næste ret</p>` : "");
-  const actions = `<div class="actions"><button class="pill" data-fav="${id}" aria-pressed="${state.fav.includes(id)}">${state.fav.includes(id)?"♥ Favorit":"♡ Gem som favorit"}</button><button class="pill" data-next="${id}" aria-pressed="${state.next.includes(id)}">${state.next.includes(id)?"✓ På næste uge":"+ Næste uge"}</button></div>`;
-  if(!r.full) return `${back}<div class="sheet"><div class="head"><h2>${esc(r.title)}</h2></div><div class="body"><div class="tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div><div class="note">Opskriften er ikke gemt, kun navnet. Bed Claude om at skrive den, så kommer den ind her.</div>${actions}</div></div>`;
-  const stat = (l,v)=>v?`<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`:"";
-  return `${back}<div class="sheet"><div class="head"><h2>${esc(r.title)}</h2>${r.sub?`<p>${esc(r.sub)}</p>`:""}</div>
-  <div class="body">
-  ${r.time||r.kcal?`<dl class="stats">${stat("I alt",r.time)}${stat("Protein",r.protein)}${stat("Kcal",r.kcal&&String(r.kcal))}${stat("Niveau",r.level)}</dl>`:""}
-  <div class="tags">${[...r.tags,...(r.chips||[])].map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
-  ${r.desc?`<p class="desc">${esc(r.desc)}</p>`:""}
-  ${actions}
-  <h3>Ingredienser</h3>
-  <div class="stepper" role="group" aria-label="Portioner"><button data-p="-1" aria-label="Færre">−</button><output>${p}</output><button data-p="1" aria-label="Flere">+</button></div> <span class="lead">portioner (opskriften er til 4)</span>
-  <ul class="ing">${r.ing.map(i=>`<li><span class="amt">${i[0]==null?"":fmt(i[0]*p/4,i[1])+(i[1]?" "+i[1]:"")}</span><span>${esc(i[2])}</span></li>`).join("")}</ul>
-  ${r.gear?`<div class="gear"><b>Køkkengrej:</b> ${esc(r.gear)}</div>`:""}
-  <h3>Sådan gør du</h3>
-  <ol class="steps">${r.steps.map(s=>`<li><span><strong>${esc(s[0])}</strong>${esc(s[1])}</span></li>`).join("")}</ol>
-  ${r.tip?`<div class="tip"><b>Tip:</b> ${esc(r.tip)}</div>`:""}
-  </div></div>`;
+  const ids = navList(), pos = ids.indexOf(id);
+  const stat = (l,v)=>v?`<div><b>${esc(v)}</b><span>${l}</span></div>`:"";
+  const protein = r.protein ? String(r.protein) : "";
+  return `<div style="${themeStyle(r)}"><div class="hero">
+    <div class="top"><button class="rb" data-back aria-label="Tilbage">‹</button>${pos>=0?`<span class="pos">${pos+1} / ${ids.length}</span>`:"<span></span>"}
+    <span class="r"><button class="rb" data-fav="${id}" aria-pressed="${state.fav.includes(id)}" aria-label="Favorit">${state.fav.includes(id)?"♥":"♡"}</button><button class="rb" data-next="${id}" aria-pressed="${state.next.includes(id)}" aria-label="Næste uge">${state.next.includes(id)?"✓":"+"}</button></span></div>
+    <div class="plate">${theme(r)[2]}</div>
+    <div class="ttl">${esc(r.title)}</div></div></div>
+  <div class="sheet">
+    ${r.time||r.kcal?`<div class="facts">${stat("Tid",r.time)}${stat("Kcal",r.kcal&&String(r.kcal))}${stat("Protein",protein)}</div>`:""}
+    <div class="tags">${[...r.tags,...(r.chips||[])].map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+    ${r.sub?`<p class="desc">${esc(r.sub)}</p>`:""}${r.desc?`<p class="desc">${esc(r.desc)}</p>`:""}
+    <div class="hrow"><h2 class="s">Ingredienser</h2>
+    <div class="stepper" role="group" aria-label="Portioner"><button data-p="-1" aria-label="Færre">−</button><output>${p} pers.</output><button data-p="1" aria-label="Flere">+</button></div></div>
+    <div class="ings">${r.ing.map(i=>`<div class="ing"><div class="c">${emo(i[2])}</div><div class="n">${esc(shortName(i[2]))}</div><div class="a">${esc(amtText(i,p))||"&nbsp;"}</div></div>`).join("")}</div>
+    ${r.gear?`<div class="gear"><b>Køkkengrej</b><br>${esc(r.gear)}</div>`:""}
+    <h2 class="s">Opskrift</h2>
+    <ol class="steps">${r.steps.map(s=>`<li><div>${s[0]?`<strong>${esc(s[0])}</strong>`:""}<span>${esc(s[1])}</span></div></li>`).join("")}</ol>
+    ${r.tip?`<div class="tip"><b>Tip</b><br>${esc(r.tip)}</div>`:""}
+    <p class="sync">Stryg til siden for næste ret</p>
+  </div>`;
 }
-function navList(){ const l=list().map(r=>r.id); return l.length?l:R.map(r=>r.id); }
 function route(){ const m=location.hash.match(/^#r-([\w-]+)$/); return m?m[1]:null; }
 function render(){
   const id = route();
@@ -194,23 +235,22 @@ document.addEventListener("click",e=>{
   if(t.dataset.open){ state.opens=state.opens||{}; state.opens[t.dataset.open]=(state.opens[t.dataset.open]||0)+1; save(); location.hash="r-"+t.dataset.open; return; }
   if(t.dataset.back!==undefined){ location.hash=""; return; }
   if(t.dataset.tag!==undefined){ tag=t.dataset.tag; render(); return; }
-  if(t.dataset.p){ const id=route(); portions[id]=Math.min(12,Math.max(1,(portions[id]||4)+ +t.dataset.p)); render(); }
+  if(t.dataset.p){ const id=route(); portions[id]=Math.min(12,Math.max(1,(portions[id]||4)+ +t.dataset.p)); const y=window.scrollY; render(); window.scrollTo(0,y); }
 });
-document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.ib")){ e.preventDefault(); e.target.click(); }});
+document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.rb")){ e.preventDefault(); e.target.click(); }});
 document.addEventListener("input",e=>{ if(e.target.id==="q"){ q=e.target.value; render(); }});
 $("#t-all").onclick=()=>{view="all";location.hash="";render();};
 $("#t-fav").onclick=()=>{view="fav";location.hash="";render();};
 $("#t-next").onclick=()=>{view="next";location.hash="";render();};
-let tx=0,ty=0,tt=0;
-document.addEventListener("touchstart",e=>{ const t=e.touches[0]; tx=t.clientX; ty=t.clientY; tt=Date.now(); },{passive:true});
+let tx=0,ty=0,tt=0,inRow=false;
+document.addEventListener("touchstart",e=>{ const t=e.touches[0]; tx=t.clientX; ty=t.clientY; tt=Date.now(); inRow=!!e.target.closest(".ings"); },{passive:true});
 document.addEventListener("touchend",e=>{
-  const id=route(); if(!id) return;
+  const id=route(); if(!id||inRow) return;
   if(e.target.closest("input,.stepper")) return;
   const t=e.changedTouches[0], dx=t.clientX-tx, dy=t.clientY-ty;
   if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5||Date.now()-tt>700) return;
   const ids=navList(), i=ids.indexOf(id); if(i<0) return;
-  const n=ids[(i+(dx<0?1:-1)+ids.length)%ids.length];
-  location.replace("#r-"+n);
+  location.replace("#r-"+ids[(i+(dx<0?1:-1)+ids.length)%ids.length]);
 },{passive:true});
 window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0);});
 render();
