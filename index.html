@@ -404,7 +404,7 @@ function landing(){
   return `<div class="pad"><h1>Hvad skal vi<br>have i aften?</h1>
   <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg" style="margin-top:16px">
   ${planBlock()}
-  ${strip("Nyeste",newest,`<button class="more" data-browse>Se alle ${R.length} ›</button>`)}
+  ${strip("Denne uges retter",newest,`<button class="more" data-browse>Se alle ${R.length} ›</button>`)}
   <div class="chips">${tags.map(t=>`<button class="f" data-tag="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join("")}</div>
   ${used.length?strip("Mest brugte",used):""}
   ${fv.length?strip("Jeres favoritter",fv):""}
