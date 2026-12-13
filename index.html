@@ -186,7 +186,7 @@ input[type=search]{border:0;background:var(--surface);border-radius:16px;font-si
 .card .m{position:absolute;left:14px;bottom:12px;margin:0;font-weight:600;font-size:12px;opacity:.85}
 .card .st{top:8px;right:8px}
 .bar div{background:var(--surface);border:0;box-shadow:0 10px 30px #0008}
-.bar button{font-weight:700;font-size:14px}
+.bar button{font-weight:700;font-size:13px;padding:12px 2px}
 .bar button[aria-current=true]{background:var(--hl);color:var(--on)}
 .hero{height:330px;border-radius:0 0 40px 40px;background:var(--c1)}
 .hero::before{content:"";position:absolute;left:-60px;top:-50px;width:240px;height:240px;border-radius:50%;background:var(--c2);opacity:.55}
@@ -242,14 +242,15 @@ ol.steps strong{font-weight:800}
 <main id="app"></main>
 <nav class="bar" aria-label="Menu"><div>
 <button id="t-all" aria-current="true">Opskrifter</button>
-<button id="t-fav">♥ Favoritter</button>
-<button id="t-next">Næste uge <span id="nc"></span></button>
+<button id="t-fav">Favoritter</button>
+<button id="t-next">Næste uge<span id="nc"></span></button>
+<button id="t-cr">Cravings<span id="cc"></span></button>
 </div></nav>
 <script src="recipes.js"></script>
 <script>
 const R = RECIPES;
 const byId = Object.fromEntries(R.map(r=>[r.id,r]));
-let state = {fav:[], next:[], opens:{}};
+let state = {fav:[], next:[], opens:{}, cr:[]};
 let sort = "new"; try{ sort = localStorage.getItem("fam-sort")||"new"; }catch(e){}
 let look = "dark"; try{ look = localStorage.getItem("fam-look")||"dark"; }catch(e){}
 function applyLook(){ const d=document.documentElement; if(look==="auto") d.removeAttribute("data-theme"); else d.setAttribute("data-theme",look); const dark = look==="dark" || (look==="auto" && matchMedia("(prefers-color-scheme: dark)").matches); const m=document.getElementById("tc"); if(m) m.setAttribute("content", dark?"#14120f":"#f6f2ee"); }
@@ -258,8 +259,25 @@ let view = "all", q = "", tag = "", portions = {}, browse = false;
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-try { const l = JSON.parse(localStorage.getItem("fam-opskrifter")||"null"); if (l && l.fav && l.next) state = {opens:{},...l}; } catch(e){}
-function save(){ try { localStorage.setItem("fam-opskrifter", JSON.stringify(state)); } catch(e){} }
+try { const l = JSON.parse(localStorage.getItem("fam-opskrifter")||"null"); if (l && l.fav && l.next) state = {opens:{},cr:[],...l}; } catch(e){}
+const API="https://familiens-opskrifter-api.laursen-jc.workers.dev/data";
+let pulled=false, pushT=0, dirty=false;
+function saveLocal(){ try { localStorage.setItem("fam-opskrifter", JSON.stringify(state)); } catch(e){} }
+function push(){ dirty=true; clearTimeout(pushT); pushT=setTimeout(()=>{ if(!pulled){ dirty=false; return; } fetch(API,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({cravings:state.cr,fav:state.fav,next:state.next})}).catch(()=>{}).finally(()=>{dirty=false;}); },400); }
+function save(){ saveLocal(); push(); }
+async function pull(){
+  if(dirty) return;
+  try{
+    const d=await (await fetch(API,{cache:"no-store"})).json();
+    const sv={cr:d.cravings||[],fav:d.fav||[],next:d.next||[]};
+    const empty=!sv.cr.length&&!sv.fav.length&&!sv.next.length;
+    if(empty && (state.cr.length||state.fav.length||state.next.length)){ pulled=true; push(); return; }
+    const changed=JSON.stringify(sv)!==JSON.stringify({cr:state.cr,fav:state.fav,next:state.next});
+    pulled=true;
+    if(changed){ state.cr=sv.cr; state.fav=sv.fav; state.next=sv.next; saveLocal();
+      const a=document.activeElement; if(!cookRoute() && !(a&&/INPUT|TEXTAREA/.test(a.tagName))) render(); }
+  }catch(e){}
+}
 
 /* Farve og emoji pr. ret */
 const THEME = {Fisk:["#3f7a83","#2c5a62","fish"],Kylling:["#c98a1f","#9a6510","drumstick"],Oksekød:["#a8472f","#7a2f1c","steak"],Kalkun:["#b5622e","#85401a","drumstick"],Svin:["#b0647a","#7d3f54","steak"],Rejer:["#d0705a","#a24634","shrimp"],And:["#6f4a6a","#4a2f46","duck"]};
@@ -387,6 +405,13 @@ function home(){
   <div class="grid">${items.length?items.map(card).join(""):`<p class="empty">${view==="fav"?"Ingen favoritter endnu. Tryk på hjertet ved en ret.":"Ingen retter matcher."}</p>`}</div>
   <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p>
   <div class="look" role="group" aria-label="Udseende"><span>Udseende</span>${[["auto","Auto"],["light","Lys"],["dark","Mørk"]].map(([k,l])=>`<button class="f" data-theme="${k}" aria-pressed="${look===k}">${l}</button>`).join("")}</div></div>`;
+}
+function crView(){
+  const l=[...state.cr].sort((a,b)=>b.t-a.t);
+  return `<div class="pad"><h1>Cravings</h1><p class="lead">Hvad har I lyst til? Lørdagens madplan tager højde for det.</p>
+  <form id="crf" style="display:flex;gap:8px"><input type="text" id="crq" placeholder="fx lasagne, thai, noget med laks" maxlength="120" aria-label="Ny craving" style="flex:1;min-width:0;font:inherit;font-size:16px;padding:14px 16px;border:0;border-radius:16px;background:var(--surface);color:var(--ink)"><button class="cookbtn" style="width:auto;margin:0;padding:0 22px;font-size:16px">Tilføj</button></form>
+  ${l.length?`<ul class="nl" style="margin-top:16px">${l.map(c=>`<li><span class="link" style="cursor:default">${esc(c.text)}</span><button class="x" data-crx="${esc(c.id)}" aria-label="Fjern">✕</button></li>`).join("")}</ul>`:'<p class="empty">Ingen cravings endnu.</p>'}
+  <p class="sync">Deles mellem jeres telefoner.</p></div>`;
 }
 function nextView(){
   const items = state.next.map(id=>byId[id]).filter(Boolean);
@@ -579,13 +604,14 @@ function render(){
   document.body.classList.remove("cooking"); releaseLock();
   const id = route();
   const keepQ = document.activeElement && document.activeElement.id==="q";
-  $("#app").innerHTML = id ? detail(id) : (view==="next" ? nextView() : home());
-  ["all","fav","next"].forEach(v=>{ const b=$("#t-"+v); if(view===v&&!id) b.setAttribute("aria-current","true"); else b.removeAttribute("aria-current"); });
-  $("#nc").textContent = state.next.length ? "("+state.next.length+")" : "";
+  $("#app").innerHTML = id ? detail(id) : (view==="next" ? nextView() : view==="cr" ? crView() : home());
+  ["all","fav","next","cr"].forEach(v=>{ const b=$("#t-"+v); if(view===v&&!id) b.setAttribute("aria-current","true"); else b.removeAttribute("aria-current"); });
+  $("#nc").textContent = state.next.length ? " ("+state.next.length+")" : "";
+  $("#cc").textContent = state.cr.length ? " ("+state.cr.length+")" : "";
   if(keepQ){ const e=$("#q"); e.focus(); e.setSelectionRange(e.value.length,e.value.length); }
 }
 document.addEventListener("click",e=>{
-  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],[data-theme],[data-back],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
+  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],button[data-theme],[data-back],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
   if(!t) return;
   if(t.dataset.cook){ if(cookFor!==t.dataset.cook||cookPhase==="end") cookReset(t.dataset.cook); acquireLock(); unlockAudio(); location.hash="k-"+t.dataset.cook; return; }
   if(t.dataset.chk){ const sc=document.querySelector(".ck-body"), y=sc?sc.scrollTop:0; const k=t.dataset.k; cookChk[t.dataset.chk][k]=!cookChk[t.dataset.chk][k]; render(); const sc2=document.querySelector(".ck-body"); if(sc2) sc2.scrollTop=y; return; }
@@ -609,6 +635,10 @@ document.addEventListener("input",e=>{ if(e.target.id==="q"){ q=e.target.value; 
 $("#t-all").onclick=()=>{ if(location.hash){ view="all"; location.hash=""; } else if(view==="all"&&(browse||tag||q.trim())){ browse=false; tag=""; q=""; } else view="all"; render(); window.scrollTo(0,0); };
 $("#t-fav").onclick=()=>{view="fav";location.hash="";render();};
 $("#t-next").onclick=()=>{view="next";location.hash="";render();};
+$("#t-cr").onclick=()=>{view="cr";location.hash="";render();window.scrollTo(0,0);};
+document.addEventListener("submit",e=>{ if(e.target.id!=="crf") return; e.preventDefault(); const i=$("#crq"), v=i.value.trim(); if(!v) return; state.cr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:v,t:Date.now()}); save(); render(); const n=$("#crq"); if(n) n.focus(); });
+document.addEventListener("click",e=>{ const x=e.target.closest("[data-crx]"); if(!x) return; state.cr=state.cr.filter(c=>c.id!==x.dataset.crx); save(); render(); });
+pull(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(); }); setInterval(()=>{ if(document.visibilityState==="visible") pull(); },30000);
 let tx=0,ty=0,tt=0,inRow=false;
 document.addEventListener("touchstart",e=>{ const t=e.touches[0]; tx=t.clientX; ty=t.clientY; tt=Date.now(); inRow=!!e.target.closest(".ings"); },{passive:true});
 document.addEventListener("touchend",e=>{
