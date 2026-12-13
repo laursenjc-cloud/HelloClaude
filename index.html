@@ -235,6 +235,12 @@ ol.steps strong{font-weight:800}
 .hero .top{z-index:2}
 .facts b,.sheet .ing .a,.more{color:var(--hlt)}
 .tbtn{border-color:var(--hlt);color:var(--hlt)}
+.plan{margin-top:22px}
+.pl{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:12px 14px;margin:8px 0}
+.pl b{flex:0 0 92px;font-size:14px;color:var(--hlt)}
+.pl .link{flex:1;text-align:left;min-width:0;font-weight:600}
+.pl-add{opacity:.7;font-weight:500!important}
+.pl .x{flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -242,14 +248,21 @@ ol.steps strong{font-weight:800}
 <nav class="bar" aria-label="Menu"><div>
 <button id="t-all" aria-current="true">Opskrifter</button>
 <button id="t-fav">Favoritter</button>
-<button id="t-next">Næste uge<span id="nc"></span></button>
 <button id="t-cr">Cravings<span id="cc"></span></button>
 </div></nav>
 <script src="recipes.js?v=20261213b"></script>
 <script>
 const R = RECIPES;
 const byId = Object.fromEntries(R.map(r=>[r.id,r]));
-let state = {fav:[], next:[], opens:{}, cr:[]};
+let state = {fav:[], next:[], opens:{}, cr:[], plan:{w:"",d:{man:"",ons:"",tor:""}}};
+let picking="";
+const PDAYS=[["man","Mandag",0],["ons","Onsdag",2],["tor","Torsdag",3]];
+function ymd(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function planMonday(){ const d=new Date(); d.setHours(12,0,0,0); const dow=d.getDay(); const back=dow===0?6:dow-1; d.setDate(d.getDate()-back); if(dow===0||dow>=5) d.setDate(d.getDate()+7); return d; }
+function isoWeek(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
+function normPlan(p){ const d=(p&&p.d)||{}; return {w:(p&&p.w)||"",d:{man:String(d.man||""),ons:String(d.ons||""),tor:String(d.tor||"")}}; }
+function curPlan(){ const w=ymd(planMonday()); const p=normPlan(state.plan); return p.w===w?p:{w,d:{man:"",ons:"",tor:""}}; }
+function setPlan(k,id){ const p=curPlan(); p.d[k]=id; state.plan=p; save(); }
 let sort = "new"; try{ sort = localStorage.getItem("fam-sort")||"new"; }catch(e){}
 let look = "auto"; try{ look = localStorage.getItem("fam-look")||"auto"; }catch(e){}
 function applyLook(){ const d=document.documentElement; if(look==="auto") d.removeAttribute("data-theme"); else d.setAttribute("data-theme",look); const dark = look==="dark" || (look==="auto" && matchMedia("(prefers-color-scheme: dark)").matches); const m=document.getElementById("tc"); if(m) m.setAttribute("content", dark?"#14120f":"#f6f2ee"); }
@@ -258,22 +271,23 @@ let view = "all", q = "", tag = "", portions = {}, browse = false;
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-try { const l = JSON.parse(localStorage.getItem("fam-opskrifter")||"null"); if (l && l.fav && l.next) state = {opens:{},cr:[],...l}; } catch(e){}
+try { const l = JSON.parse(localStorage.getItem("fam-opskrifter")||"null"); if (l && l.fav && l.next) state = {opens:{},cr:[],plan:{w:"",d:{}},...l}; state.plan=normPlan(state.plan); } catch(e){}
 const API="https://familiens-opskrifter-api.laursen-jc.workers.dev/data";
 let pulled=false, pushT=0, dirty=false;
 function saveLocal(){ try { localStorage.setItem("fam-opskrifter", JSON.stringify(state)); } catch(e){} }
-function push(){ dirty=true; clearTimeout(pushT); pushT=setTimeout(()=>{ if(!pulled){ dirty=false; return; } fetch(API,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({cravings:state.cr,fav:state.fav,next:state.next})}).catch(()=>{}).finally(()=>{dirty=false;}); },400); }
+function push(){ dirty=true; clearTimeout(pushT); pushT=setTimeout(()=>{ if(!pulled){ dirty=false; return; } fetch(API,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({cravings:state.cr,fav:state.fav,next:state.next,plan:curPlan()})}).catch(()=>{}).finally(()=>{dirty=false;}); },400); }
 function save(){ saveLocal(); push(); }
 async function pull(){
   if(dirty) return;
   try{
     const d=await (await fetch(API,{cache:"no-store"})).json();
-    const sv={cr:d.cravings||[],fav:d.fav||[],next:d.next||[]};
-    const empty=!sv.cr.length&&!sv.fav.length&&!sv.next.length;
-    if(empty && (state.cr.length||state.fav.length||state.next.length)){ pulled=true; push(); return; }
-    const changed=JSON.stringify(sv)!==JSON.stringify({cr:state.cr,fav:state.fav,next:state.next});
+    const sv={cr:d.cravings||[],fav:d.fav||[],next:d.next||[],plan:d.plan===undefined?curPlan():normPlan(d.plan)};
+    const hasPlan=x=>x.d.man||x.d.ons||x.d.tor;
+    const empty=!sv.cr.length&&!sv.fav.length&&!sv.next.length&&!hasPlan(sv.plan);
+    if(empty && (state.cr.length||state.fav.length||state.next.length||hasPlan(curPlan()))){ pulled=true; push(); return; }
+    const changed=JSON.stringify(sv)!==JSON.stringify({cr:state.cr,fav:state.fav,next:state.next,plan:normPlan(state.plan)});
     pulled=true;
-    if(changed){ state.cr=sv.cr; state.fav=sv.fav; state.next=sv.next; saveLocal();
+    if(changed){ state.cr=sv.cr; state.fav=sv.fav; state.next=sv.next; state.plan=sv.plan; saveLocal();
       const a=document.activeElement; if(!cookRoute() && !(a&&/INPUT|TEXTAREA/.test(a.tagName))) render(); }
   }catch(e){}
 }
@@ -355,8 +369,7 @@ function card(r){
   const meta = r.kcal ? `${r.kcal} kcal · ${r.protein} protein` : "";
   return `<button class="card" data-open="${r.id}" style="${themeStyle(r)}">
     <span class="dot1"></span><span class="dot2"></span><span class="lab">${esc(r.tags[0]||"")}</span>
-    <span class="st"><span class="rb" role="button" tabindex="0" aria-label="Favorit" aria-pressed="${state.fav.includes(r.id)}" data-fav="${r.id}">${state.fav.includes(r.id)?"♥":"♡"}</span>
-    <span class="rb" role="button" tabindex="0" aria-label="Næste uge" aria-pressed="${state.next.includes(r.id)}" data-next="${r.id}">${state.next.includes(r.id)?"✓":"+"}</span></span>
+    <span class="st"><span class="rb" role="button" tabindex="0" aria-label="Favorit" aria-pressed="${state.fav.includes(r.id)}" data-fav="${r.id}">${state.fav.includes(r.id)?"♥":"♡"}</span></span>
     <span class="t">${esc(r.title)}</span>
     ${(r.time||r.kcal)?`<span class="m">${esc([r.time,r.kcal?r.kcal+" kcal":""].filter(Boolean).join(" · "))}</span>`:""}
   </button>`;
@@ -376,33 +389,41 @@ const mins = r => { const m=String(r.time||"").match(/\d+/); return m?+m[0]:999;
 function strip(title,items,more){
   return `<div class="hrow2"><h2 class="s">${title}</h2>${more||""}</div><div class="car">${items.map(card).join("")}</div>`;
 }
+function planBlock(){
+  const p=curPlan(), mon=planMonday(), wk=isoWeek(mon);
+  const rows=PDAYS.map(([k,name,off])=>{ const d=new Date(mon); d.setDate(d.getDate()+off); const lab=name+" "+d.getDate()+"/"+(d.getMonth()+1); const r=byId[p.d[k]];
+    return r?`<div class="pl"><b>${lab}</b><button class="link" data-open="${r.id}">${esc(r.title)}</button><button class="x" data-pclear="${k}" aria-label="Fjern">✕</button></div>`
+            :`<div class="pl"><b>${lab}</b><button class="link pl-add" data-pset="${k}">+ Vælg ret</button></div>`; }).join("");
+  const full=PDAYS.every(([k])=>byId[p.d[k]]);
+  return `<section class="plan"><h2 class="s">Ugens aftensmad · uge ${wk}</h2>${rows}<p class="sync" style="text-align:left;margin:6px 2px 0">${full?"Alle dage er valgt. Lørdag laver jeg kun indkøbslisten.":"Dage uden ret får et forslag lørdag morgen."}</p></section>`;
+}
 function landing(){
   const tags=[...new Set(R.map(r=>r.tags[0]).filter(Boolean))];
   const newest=R.slice(0,3), o=state.opens||{}, used=R.filter(r=>o[r.id]>0).sort((a,b)=>o[b.id]-o[a.id]).slice(0,5), pick=R[Math.floor(Math.random()*R.length)];
-  const nx=state.next.map(id=>byId[id]).filter(Boolean), fv=state.fav.map(id=>byId[id]).filter(Boolean);
+  const fv=state.fav.map(id=>byId[id]).filter(Boolean);
   return `<div class="pad"><h1>Hvad skal vi<br>have i aften?</h1>
   <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg" style="margin-top:16px">
+  ${planBlock()}
   ${strip("Nyeste",newest,`<button class="more" data-browse>Se alle ${R.length} ›</button>`)}
   <div class="chips">${tags.map(t=>`<button class="f" data-tag="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join("")}</div>
   ${used.length?strip("Mest brugte",used):""}
-  ${nx.length?strip("Næste uge",nx):""}
   ${fv.length?strip("Jeres favoritter",fv):""}
   <button class="cookbtn" data-browse style="margin-top:22px">Se alle ${R.length} retter</button>
   <button class="cookbtn" data-open="${pick.id}" style="margin-top:10px;background:var(--surface);color:var(--ink)">🎲 Overrask mig</button>
-  <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p>
+  <p class="sync">Favoritter, ugens retter og cravings deles mellem jeres telefoner.</p>
   <div class="look" role="group" aria-label="Udseende"><span>Udseende</span>${[["auto","Auto"],["light","Lys"],["dark","Mørk"]].map(([k,l])=>`<button class="f" data-theme="${k}" aria-pressed="${look===k}">${l}</button>`).join("")}</div></div>`;
 }
 function home(){
-  if(view==="all" && !browse && !q.trim() && !tag) return landing();
+  if(view==="all" && !browse && !q.trim() && !tag && !picking) return landing();
   const tags = [...new Set(R.flatMap(r=>r.tags))].sort((a,b)=>a.localeCompare(b,"da"));
   const items = list();
-  return `<div class="pad">${view==="all"?`<button class="more" data-home style="margin-top:calc(16px + env(safe-area-inset-top))">‹ Forside</button>`:""}<h1 style="margin-top:6px">${view==="fav"?"Favoritter":"Alle retter"}</h1>
-  <p class="lead">${view==="fav"?"Retter I har gemt.":"Find en ret, og læg den på næste uge."}</p>
+  return `<div class="pad">${view==="all"?`<button class="more" data-home style="margin-top:calc(16px + env(safe-area-inset-top))">‹ Forside</button>`:""}<h1 style="margin-top:6px">${picking?"Vælg ret til "+PDAYS.find(x=>x[0]===picking)[1].toLowerCase():view==="fav"?"Favoritter":"Alle retter"}</h1>
+  <p class="lead">${picking?'Tryk på en ret for at lægge den på ugen. <button class="more" data-pcancel>Annullér</button>':view==="fav"?"Retter I har gemt.":"Find en ret, eller få inspiration."}</p>
   <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg">
   <div class="chips"><button class="f" data-tag="" aria-pressed="${tag===""}">Alle</button>${tags.map(t=>`<button class="f" data-tag="${esc(t)}" aria-pressed="${tag===t}">${esc(t)}</button>`).join("")}</div>
   <div class="sort" role="group" aria-label="Sortér"><span>Sortér</span>${[["new","Nyeste"],["used","Mest brugte"],["az","A–Z"]].map(([k,l])=>`<button class="f" data-sort="${k}" aria-pressed="${sort===k}">${l}</button>`).join("")}</div>
   <div class="grid">${items.length?items.map(card).join(""):`<p class="empty">${view==="fav"?"Ingen favoritter endnu. Tryk på hjertet ved en ret.":"Ingen retter matcher."}</p>`}</div>
-  <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p>
+  <p class="sync">Favoritter, ugens retter og cravings deles mellem jeres telefoner.</p>
   <div class="look" role="group" aria-label="Udseende"><span>Udseende</span>${[["auto","Auto"],["light","Lys"],["dark","Mørk"]].map(([k,l])=>`<button class="f" data-theme="${k}" aria-pressed="${look===k}">${l}</button>`).join("")}</div></div>`;
 }
 function bevelPrompt(r,p){
@@ -624,14 +645,13 @@ function render(){
   document.body.classList.remove("cooking"); releaseLock();
   const id = route();
   const keepQ = document.activeElement && document.activeElement.id==="q";
-  $("#app").innerHTML = id ? detail(id) : (view==="next" ? nextView() : view==="cr" ? crView() : home());
-  ["all","fav","next","cr"].forEach(v=>{ const b=$("#t-"+v); if(view===v&&!id) b.setAttribute("aria-current","true"); else b.removeAttribute("aria-current"); });
-  $("#nc").textContent = state.next.length ? " ("+state.next.length+")" : "";
+  $("#app").innerHTML = id ? detail(id) : (view==="cr" ? crView() : home());
+  ["all","fav","cr"].forEach(v=>{ const b=$("#t-"+v); if(view===v&&!id) b.setAttribute("aria-current","true"); else b.removeAttribute("aria-current"); });
   $("#cc").textContent = state.cr.length ? " ("+state.cr.length+")" : "";
   if(keepQ){ const e=$("#q"); e.focus(); e.setSelectionRange(e.value.length,e.value.length); }
 }
 document.addEventListener("click",e=>{
-  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],button[data-theme],[data-back],[data-bevel],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
+  const t = e.target.closest("[data-fav],[data-open],[data-pset],[data-pclear],[data-pcancel],[data-tag],[data-sort],button[data-theme],[data-back],[data-bevel],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
   if(!t) return;
   if(t.dataset.cook){ if(cookFor!==t.dataset.cook||cookPhase==="end") cookReset(t.dataset.cook); acquireLock(); unlockAudio(); location.hash="k-"+t.dataset.cook; return; }
   if(t.dataset.chk){ const sc=document.querySelector(".ck-body"), y=sc?sc.scrollTop:0; const k=t.dataset.k; cookChk[t.dataset.chk][k]=!cookChk[t.dataset.chk][k]; render(); const sc2=document.querySelector(".ck-body"); if(sc2) sc2.scrollTop=y; return; }
@@ -640,22 +660,24 @@ document.addEventListener("click",e=>{
   if(t.dataset.tmAdd){ const tt=timers.find(x=>x.id==t.dataset.tmAdd); if(tt){ tt.end+=60000; renderTimers(); } return; }
   if(t.dataset.tmX){ timers=timers.filter(x=>x.id!=t.dataset.tmX); renderTimers(); if(cookPhase==="cook"){ lastCookHtml=""; cookTick(); } return; }
   if(t.dataset.fav){ e.stopPropagation(); toggle("fav",t.dataset.fav); return; }
-  if(t.dataset.next){ e.stopPropagation(); toggle("next",t.dataset.next); return; }
   if(t.dataset.theme){ look=t.dataset.theme; try{localStorage.setItem("fam-look",look);}catch(e){} applyLook(); render(); return; }
   if(t.dataset.sort){ sort=t.dataset.sort; try{localStorage.setItem("fam-sort",sort);}catch(e){} render(); return; }
+  if(t.dataset.pset){ picking=t.dataset.pset; browse=true; view="all"; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.pclear){ setPlan(t.dataset.pclear,""); render(); return; }
+  if(t.dataset.pcancel!==undefined){ picking=""; browse=false; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.open && picking){ setPlan(picking,t.dataset.open); picking=""; browse=false; tag=""; q=""; render(); window.scrollTo(0,0); return; }
   if(t.dataset.open){ state.opens=state.opens||{}; state.opens[t.dataset.open]=(state.opens[t.dataset.open]||0)+1; save(); location.hash="r-"+t.dataset.open; return; }
   if(t.dataset.bevel){ const r=byId[t.dataset.bevel]; if(r){ const b=t; copyText(bevelPrompt(r,portions[r.id]||4)).then(ok=>{ b.textContent=ok?"Kopieret ✓ – sæt ind i Bevel":"Kunne ikke kopiere"; setTimeout(()=>{ if(b.isConnected) b.textContent="Kopiér til Bevel"; },2500); }); } return; }
   if(t.dataset.browse!==undefined){ browse=true; render(); window.scrollTo(0,0); return; }
-  if(t.dataset.home!==undefined){ browse=false; tag=""; q=""; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.home!==undefined){ picking=""; browse=false; tag=""; q=""; render(); window.scrollTo(0,0); return; }
   if(t.dataset.back!==undefined){ location.hash=""; return; }
   if(t.dataset.tag!==undefined){ tag=t.dataset.tag; browse=true; render(); return; }
   if(t.dataset.p){ const id=route()||cookRoute(); portions[id]=Math.min(12,Math.max(1,(portions[id]||4)+ +t.dataset.p)); const y=window.scrollY; render(); window.scrollTo(0,y); }
 });
 document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.rb")){ e.preventDefault(); e.target.click(); }});
 document.addEventListener("input",e=>{ if(e.target.id==="q"){ q=e.target.value; render(); }});
-$("#t-all").onclick=()=>{ if(location.hash){ view="all"; location.hash=""; } else if(view==="all"&&(browse||tag||q.trim())){ browse=false; tag=""; q=""; } else view="all"; render(); window.scrollTo(0,0); };
+$("#t-all").onclick=()=>{ if(picking){ picking=""; browse=false; tag=""; q=""; } else if(location.hash){ view="all"; location.hash=""; } else if(view==="all"&&(browse||tag||q.trim())){ browse=false; tag=""; q=""; } else view="all"; render(); window.scrollTo(0,0); };
 $("#t-fav").onclick=()=>{view="fav";location.hash="";render();};
-$("#t-next").onclick=()=>{view="next";location.hash="";render();};
 $("#t-cr").onclick=()=>{view="cr";location.hash="";render();window.scrollTo(0,0);};
 document.addEventListener("submit",e=>{ if(e.target.id!=="crf") return; e.preventDefault(); const i=$("#crq"), v=i.value.trim(); if(!v) return; state.cr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:v,t:Date.now()}); save(); render(); const n=$("#crq"); if(n) n.focus(); });
 document.addEventListener("click",e=>{ const x=e.target.closest("[data-crx]"); if(!x) return; state.cr=state.cr.filter(c=>c.id!==x.dataset.crx); save(); render(); });
