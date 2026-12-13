@@ -237,8 +237,9 @@ ol.steps strong{font-weight:800}
 .tbtn{border-color:var(--hlt);color:var(--hlt)}
 .plan{margin-top:22px}
 .pl{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:12px 14px;margin:8px 0}
-.pl b{flex:0 0 92px;font-size:14px;color:var(--hlt)}
-.pl .link{flex:1;text-align:left;min-width:0;font-weight:600}
+.pl b{flex:0 0 auto;width:7.4em;font-size:14px;color:var(--hlt);white-space:nowrap}
+.pl .link{flex:1;text-align:left;min-width:0;font-weight:600;overflow-wrap:break-word;hyphens:auto}
+@media (max-width:380px){.pl{flex-wrap:wrap;row-gap:4px}.pl b{width:100%}.pl .link{flex:1 1 0}}
 .pl-add{opacity:.7;font-weight:500!important}
 .pl .x{flex:0 0 auto}
 </style>
@@ -260,8 +261,8 @@ const PDAYS=[["man","Mandag",0],["ons","Onsdag",2],["tor","Torsdag",3]];
 function ymd(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function planMonday(){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+(6-d.getDay()+7)%7+2); return d; } /* mandagen efter næste lørdag = den uge, lørdagsopgaven planlægger */
 function isoWeek(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
-function normPlan(p){ const d=(p&&p.d)||{}; return {w:(p&&p.w)||"",d:{man:String(d.man||""),ons:String(d.ons||""),tor:String(d.tor||"")}}; }
-function curPlan(){ const w=ymd(planMonday()); const p=normPlan(state.plan); return p.w===w?p:{w,d:{man:"",ons:"",tor:""}}; }
+function normPlan(p){ const src=(p&&p.d)||{}, d={}; for(const [k] of PDAYS) d[k]=String(src[k]||""); for(const k in src) if(/^[a-z]{3,8}$/.test(k) && !(k in d)) d[k]=String(src[k]||""); return {w:(p&&p.w)||"",d}; }
+function curPlan(){ const w=ymd(planMonday()); const p=normPlan(state.plan); return p.w===w?p:normPlan({w}); }
 function setPlan(k,id){ const p=curPlan(); p.d[k]=id; state.plan=p; save(); }
 let sort = "new"; try{ sort = localStorage.getItem("fam-sort")||"new"; }catch(e){}
 let look = "auto"; try{ look = localStorage.getItem("fam-look")||"auto"; }catch(e){}

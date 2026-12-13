@@ -15,7 +15,7 @@ export default {
     }
     if (req.method === "PUT") {
       let b; try { b = await req.json(); } catch { return json({ error: "ugyldig json" }, 400); }
-      const cleanPlan = p => { const d = (p && p.d) || {}; const f = x => String(x || "").slice(0, 60); return { w: String((p && p.w) || "").slice(0, 10), d: { man: f(d.man), ons: f(d.ons), tor: f(d.tor) } }; };
+      const cleanPlan = p => { const src = (p && p.d) || {}; const d = {}; for (const k of Object.keys(src).slice(0, 14)) if (/^[a-z]{3,8}$/.test(k)) d[k] = String(src[k] || "").slice(0, 60); for (const k of ["man", "ons", "tor"]) if (!(k in d)) d[k] = ""; return { w: String((p && p.w) || "").slice(0, 10), d }; };
       const clean = a => Array.isArray(a) ? a.slice(0, 200) : [];
       const out = { cravings: clean(b.cravings).map(c => ({ id: String(c.id).slice(0, 40), text: String(c.text).slice(0, 120), by: String(c.by || "").slice(0, 30), t: +c.t || 0 })), fav: clean(b.fav).map(String), next: clean(b.next).map(String), plan: cleanPlan(b.plan) };
       await env.KV.put("family", JSON.stringify(out));
