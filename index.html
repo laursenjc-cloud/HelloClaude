@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Opskrifter">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#14120f" id="tc">
+<meta name="theme-color" content="#f6f2ee" id="tc">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -168,8 +168,9 @@ ul.chk .nm{flex:1;line-height:1.25}
 .ck-empty{font-family:var(--serif);color:var(--muted);font-size:17px;margin:0 0 8px}
 
 /* ===== Design B: Mørkt køkken ===== */
-:root{--bg:#14120f;--surface:#201c17;--ink:#f4eee3;--muted:#a39a8a;--line:#2e2922;--chip:#201c17;--hl:#f2c14e;--on:#14120f;--serif:"Bricolage Grotesque",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color-scheme:dark}
-:root[data-theme=light]{--bg:#f6f2ee;--surface:#fff;--ink:#17140f;--muted:#7a736a;--line:#e6dfd7;--chip:#ebe5dd;color-scheme:light}
+:root{--bg:#f6f2ee;--surface:#fff;--ink:#17140f;--muted:#7a736a;--line:#e6dfd7;--chip:#ebe5dd;--hl:#f2c14e;--hlt:#9a6a00;--on:#14120f;--serif:"Bricolage Grotesque",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14120f;--surface:#201c17;--ink:#f4eee3;--muted:#a39a8a;--line:#2e2922;--chip:#201c17;--hlt:#f2c14e;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14120f;--surface:#201c17;--ink:#f4eee3;--muted:#a39a8a;--line:#2e2922;--chip:#201c17;--hlt:#f2c14e;color-scheme:dark}
 :root .card,:root .hero,:root .nl .em{filter:none!important}
 body{font-family:var(--serif)}
 h1{font-weight:800;font-size:38px;letter-spacing:-.03em;line-height:1}
@@ -226,8 +227,6 @@ ol.steps strong{font-weight:800}
 .hrow2{display:flex;justify-content:space-between;align-items:baseline;margin-top:24px}
 .hrow2 h2.s{margin:0 0 12px}
 .more{border:0;background:none;color:var(--hl);font-family:var(--serif);font-weight:700;font-size:14px;cursor:pointer;padding:6px 0}
-:root{--hlt:#f2c14e}
-:root[data-theme=light]{--hlt:#9a6a00}
 .hero{height:auto;min-height:0;display:flex;flex-direction:column;align-items:center;padding:calc(64px + env(safe-area-inset-top)) 20px 26px}
 .hero .plate{position:relative;left:auto;top:auto;margin:0 auto 22px;width:150px;height:150px;flex:none}
 .hero .plate i:nth-child(1){left:33px;top:43px;width:84px;height:52px;border-radius:42px 42px 42px 7px}
@@ -252,7 +251,7 @@ const R = RECIPES;
 const byId = Object.fromEntries(R.map(r=>[r.id,r]));
 let state = {fav:[], next:[], opens:{}, cr:[]};
 let sort = "new"; try{ sort = localStorage.getItem("fam-sort")||"new"; }catch(e){}
-let look = "dark"; try{ look = localStorage.getItem("fam-look")||"dark"; }catch(e){}
+let look = "auto"; try{ look = localStorage.getItem("fam-look")||"auto"; }catch(e){}
 function applyLook(){ const d=document.documentElement; if(look==="auto") d.removeAttribute("data-theme"); else d.setAttribute("data-theme",look); const dark = look==="dark" || (look==="auto" && matchMedia("(prefers-color-scheme: dark)").matches); const m=document.getElementById("tc"); if(m) m.setAttribute("content", dark?"#14120f":"#f6f2ee"); }
 applyLook();
 let view = "all", q = "", tag = "", portions = {}, browse = false;
