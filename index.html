@@ -258,7 +258,7 @@ let state = {fav:[], next:[], opens:{}, cr:[], plan:{w:"",d:{man:"",ons:"",tor:"
 let picking="";
 const PDAYS=[["man","Mandag",0],["ons","Onsdag",2],["tor","Torsdag",3]];
 function ymd(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-function planMonday(){ const d=new Date(); d.setHours(12,0,0,0); const dow=d.getDay(); const back=dow===0?6:dow-1; d.setDate(d.getDate()-back); if(dow===0||dow>=5) d.setDate(d.getDate()+7); return d; }
+function planMonday(){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+(6-d.getDay()+7)%7+2); return d; } /* mandagen efter næste lørdag = den uge, lørdagsopgaven planlægger */
 function isoWeek(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
 function normPlan(p){ const d=(p&&p.d)||{}; return {w:(p&&p.w)||"",d:{man:String(d.man||""),ons:String(d.ons||""),tor:String(d.tor||"")}}; }
 function curPlan(){ const w=ymd(planMonday()); const p=normPlan(state.plan); return p.w===w?p:{w,d:{man:"",ons:"",tor:""}}; }
