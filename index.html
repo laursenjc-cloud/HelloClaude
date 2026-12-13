@@ -405,6 +405,27 @@ function home(){
   <p class="sync">Favoritter og næste uge gemmes kun på denne telefon.</p>
   <div class="look" role="group" aria-label="Udseende"><span>Udseende</span>${[["auto","Auto"],["light","Lys"],["dark","Mørk"]].map(([k,l])=>`<button class="f" data-theme="${k}" aria-pressed="${look===k}">${l}</button>`).join("")}</div></div>`;
 }
+function bevelPrompt(r,p){
+  const ing=r.ing.map(i=>"- "+[amtText(i,p),i[2]].filter(Boolean).join(" ")).join("\n");
+  const steps=(r.steps||[]).map((st,n)=>(n+1)+". "+(st[0]?st[0]+": ":"")+st[1]).join("\n");
+  const est=[r.kcal?r.kcal+" kcal":"",r.protein?r.protein+" protein":""].filter(Boolean).join(", ");
+  return `Opret en opskrift i min log og beregn makroer.
+
+Navn: ${r.title}${r.sub?" "+r.sub:""}
+Opskriften er lavet til ${p} portioner. Jeg spiser 1 portion.
+
+Ingredienser (hele opskriften, ${p} portioner):
+${ing}
+
+Fremgangsmåde:
+${steps}
+
+Beregn kalorier, protein, kulhydrat og fedt for hele opskriften og pr. portion.${est?`\nTil sammenligning er mit eget skøn ca. ${est} pr. portion.`:""}`;
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
+  try{ const a=document.createElement("textarea"); a.value=t; a.style.cssText="position:fixed;top:0;opacity:0"; document.body.appendChild(a); a.focus(); a.select(); const ok=document.execCommand("copy"); a.remove(); return ok; }catch(e){ return false; }
+}
 function crView(){
   const l=[...state.cr].sort((a,b)=>b.t-a.t);
   return `<div class="pad"><h1>Cravings</h1><p class="lead">Hvad har I lyst til? Lørdagens madplan tager højde for det.</p>
@@ -434,7 +455,7 @@ function detail(id){
     ${r.time||r.kcal?`<div class="facts">${stat("Tid",r.time)}${stat("Kcal",r.kcal&&String(r.kcal))}${stat("Protein",protein)}</div>`:""}
     <div class="tags">${[...r.tags,...(r.chips||[])].map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
     ${r.sub?`<p class="desc">${esc(r.sub)}</p>`:""}${r.desc?`<p class="desc">${esc(r.desc)}</p>`:""}
-    ${r.steps&&r.steps.length?`<button class="cookbtn" data-cook="${id}"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3 1-6 1-9Z"/></svg>Start madlavning</button>`:""}
+    ${r.steps&&r.steps.length?`<button class="cookbtn" data-cook="${id}"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3 1-6 1-9Z"/></svg>Start madlavning</button><button class="cookbtn" data-bevel="${id}" style="background:var(--surface);color:var(--ink);margin-top:10px;font-size:16px">Kopiér til Bevel</button>`:""}
     <div class="hrow"><h2 class="s">Ingredienser</h2>
     <div class="stepper" role="group" aria-label="Portioner"><button data-p="-1" aria-label="Færre">−</button><output>${p} pers.</output><button data-p="1" aria-label="Flere">+</button></div></div>
     <div class="ings">${r.ing.map(i=>`<div class="ing"><span class="dt" style="background:${DOTS[[...i[2]].reduce((a,c)=>a+c.charCodeAt(0),0)%DOTS.length]}"></span><div class="n">${esc(i[2])}</div><div class="a">${esc(amtText(i,p))}</div></div>`).join("")}</div>
@@ -610,7 +631,7 @@ function render(){
   if(keepQ){ const e=$("#q"); e.focus(); e.setSelectionRange(e.value.length,e.value.length); }
 }
 document.addEventListener("click",e=>{
-  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],button[data-theme],[data-back],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
+  const t = e.target.closest("[data-fav],[data-next],[data-open],[data-tag],[data-sort],button[data-theme],[data-back],[data-bevel],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
   if(!t) return;
   if(t.dataset.cook){ if(cookFor!==t.dataset.cook||cookPhase==="end") cookReset(t.dataset.cook); acquireLock(); unlockAudio(); location.hash="k-"+t.dataset.cook; return; }
   if(t.dataset.chk){ const sc=document.querySelector(".ck-body"), y=sc?sc.scrollTop:0; const k=t.dataset.k; cookChk[t.dataset.chk][k]=!cookChk[t.dataset.chk][k]; render(); const sc2=document.querySelector(".ck-body"); if(sc2) sc2.scrollTop=y; return; }
@@ -623,6 +644,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.theme){ look=t.dataset.theme; try{localStorage.setItem("fam-look",look);}catch(e){} applyLook(); render(); return; }
   if(t.dataset.sort){ sort=t.dataset.sort; try{localStorage.setItem("fam-sort",sort);}catch(e){} render(); return; }
   if(t.dataset.open){ state.opens=state.opens||{}; state.opens[t.dataset.open]=(state.opens[t.dataset.open]||0)+1; save(); location.hash="r-"+t.dataset.open; return; }
+  if(t.dataset.bevel){ const r=byId[t.dataset.bevel]; if(r){ const b=t; copyText(bevelPrompt(r,portions[r.id]||4)).then(ok=>{ b.textContent=ok?"Kopieret ✓ – sæt ind i Bevel":"Kunne ikke kopiere"; setTimeout(()=>{ if(b.isConnected) b.textContent="Kopiér til Bevel"; },2500); }); } return; }
   if(t.dataset.browse!==undefined){ browse=true; render(); window.scrollTo(0,0); return; }
   if(t.dataset.home!==undefined){ browse=false; tag=""; q=""; render(); window.scrollTo(0,0); return; }
   if(t.dataset.back!==undefined){ location.hash=""; return; }
