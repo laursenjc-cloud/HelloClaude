@@ -246,6 +246,9 @@ ol.steps strong{font-weight:800}
 .pl .link{flex:1;text-align:left;min-width:0;font-weight:600;overflow-wrap:break-word;hyphens:auto}
 @media (max-width:380px){.pl{flex-wrap:wrap;row-gap:4px}.pl b{width:100%}.pl .link{flex:1 1 0}}
 .pl-add{opacity:.7;font-weight:500!important}
+.pl .f{flex:0 0 auto;font-size:13px;padding:8px 14px}
+.pl-skip .sk{opacity:.6;font-weight:500;font-style:italic}
+.pl-skip b{text-decoration:line-through;opacity:.7}
 .pl .x{flex:0 0 auto}
 </style>
 </head>
@@ -401,11 +404,13 @@ function planPicker(id){
 }
 function planBlock(){
   const p=curPlan(), mon=planMonday(), wk=isoWeek(mon);
-  const rows=PDAYS.map(([k,name,off])=>{ const d=new Date(mon); d.setDate(d.getDate()+off); const lab=name+" "+d.getDate()+"/"+(d.getMonth()+1); const r=byId[p.d[k]];
-    return r?`<div class="pl"><b>${lab}</b><button class="link" data-open="${r.id}">${esc(r.title)}</button><button class="x" data-pclear="${k}" aria-label="Fjern">✕</button></div>`
-            :`<div class="pl"><b>${lab}</b><button class="link pl-add" data-pset="${k}">+ Vælg ret</button></div>`; }).join("");
-  const full=PDAYS.every(([k])=>byId[p.d[k]]);
-  return `<section class="plan"><h2 class="s">Næste uges retter · uge ${wk}</h2>${rows}<p class="sync" style="text-align:left;margin:6px 2px 0">${full?"Alle dage er valgt. Lørdag laver jeg kun indkøbslisten.":"Dage uden ret får et forslag lørdag morgen."}</p></section>`;
+  const rows=PDAYS.map(([k,name,off])=>{ const d=new Date(mon); d.setDate(d.getDate()+off); const lab=name+" "+d.getDate()+"/"+(d.getMonth()+1); const v=p.d[k], r=byId[v];
+    if(r) return `<div class="pl"><b>${lab}</b><button class="link" data-open="${r.id}">${esc(r.title)}</button><button class="x" data-pclear="${k}" aria-label="Fjern">✕</button></div>`;
+    if(v==="skip") return `<div class="pl pl-skip"><b>${lab}</b><span class="link sk">Skippet · ingen mad herfra</span><button class="f" data-pclear="${k}">Fortryd</button></div>`;
+    return `<div class="pl"><b>${lab}</b><button class="link pl-add" data-pset="${k}">+ Vælg ret</button><button class="f" data-pskip="${k}">Skip</button></div>`; }).join("");
+  const dec=PDAYS.filter(([k])=>byId[p.d[k]]||p.d[k]==="skip").length, sk=PDAYS.filter(([k])=>p.d[k]==="skip").length, full=dec===PDAYS.length;
+  const note=full?(sk===PDAYS.length?"Ingen retter denne uge. Lørdag laver jeg kun indkøbslisten med basisvarer.":"Alle dage er afgjort. Lørdag laver jeg kun indkøbslisten."):"Dage uden ret får et forslag lørdag morgen."+(sk?" Skippede dage tæller ikke med.":"");
+  return `<section class="plan"><h2 class="s">Næste uges retter · uge ${wk}</h2>${rows}<p class="sync" style="text-align:left;margin:6px 2px 0">${note}</p></section>`;
 }
 function landing(){
   const tags=[...new Set(R.map(r=>r.tags[0]).filter(Boolean))];
@@ -662,7 +667,7 @@ function render(){
 }
 document.addEventListener("click",e=>{
   if(pmenuFor && !e.target.closest(".pmenu,[data-pmenu]")){ pmenuFor=""; const y=window.scrollY; render(); window.scrollTo(0,y); }
-  const t = e.target.closest("[data-fav],[data-open],[data-pmenu],[data-pput],[data-pset],[data-pclear],[data-pcancel],[data-tag],[data-sort],button[data-theme],[data-back],[data-bevel],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
+  const t = e.target.closest("[data-fav],[data-open],[data-pmenu],[data-pput],[data-pset],[data-pskip],[data-pclear],[data-pcancel],[data-tag],[data-sort],button[data-theme],[data-back],[data-bevel],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
   if(!t) return;
   if(t.dataset.cook){ if(cookFor!==t.dataset.cook||cookPhase==="end") cookReset(t.dataset.cook); acquireLock(); unlockAudio(); location.hash="k-"+t.dataset.cook; return; }
   if(t.dataset.chk){ const sc=document.querySelector(".ck-body"), y=sc?sc.scrollTop:0; const k=t.dataset.k; cookChk[t.dataset.chk][k]=!cookChk[t.dataset.chk][k]; render(); const sc2=document.querySelector(".ck-body"); if(sc2) sc2.scrollTop=y; return; }
@@ -676,6 +681,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.pmenu){ pmenuFor=pmenuFor===t.dataset.pmenu?"":t.dataset.pmenu; const y=window.scrollY; render(); window.scrollTo(0,y); return; }
   if(t.dataset.pput){ const id=route(); const cur=curPlan().d[t.dataset.pput]; setPlan(t.dataset.pput, cur===id?"":id); pmenuFor=""; const y=window.scrollY; render(); window.scrollTo(0,y); return; }
   if(t.dataset.pset){ picking=t.dataset.pset; browse=true; view="all"; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.pskip){ setPlan(t.dataset.pskip,"skip"); render(); return; }
   if(t.dataset.pclear){ setPlan(t.dataset.pclear,""); render(); return; }
   if(t.dataset.pcancel!==undefined){ picking=""; browse=false; render(); window.scrollTo(0,0); return; }
   if(t.dataset.open && picking){ setPlan(picking,t.dataset.open); picking=""; browse=false; tag=""; q=""; render(); window.scrollTo(0,0); return; }
