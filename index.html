@@ -665,6 +665,10 @@ function render(){
   $("#cc").textContent = state.cr.length ? " ("+state.cr.length+")" : "";
   if(keepQ){ const e=$("#q"); e.focus(); e.setSelectionRange(e.value.length,e.value.length); }
 }
+/* Haptisk feedback: iOS 17.4+ giver et let tap, når et skjult kontakt-element skiftes inde i et tryk; Android bruger vibrate */
+const hapEl=(()=>{ const l=document.createElement("label"); l.setAttribute("aria-hidden","true"); l.style.cssText="position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"; const i=document.createElement("input"); i.type="checkbox"; i.setAttribute("switch",""); i.tabIndex=-1; l.appendChild(i); document.body.appendChild(l); return l; })();
+function haptic(){ try{ if(navigator.vibrate && navigator.vibrate(12)) return; }catch(e){} try{ hapEl.click(); }catch(e){} }
+document.addEventListener("click",e=>{ if(e.isTrusted && e.target.closest && e.target.closest("button,[role=button],[role=menuitem],a[href],summary,.card,nav,[data-open],[data-chk],[data-ck],[data-tm]")) haptic(); },true);
 document.addEventListener("click",e=>{
   if(pmenuFor && !e.target.closest(".pmenu,[data-pmenu]")){ pmenuFor=""; const y=window.scrollY; render(); window.scrollTo(0,y); }
   const t = e.target.closest("[data-fav],[data-open],[data-pmenu],[data-pput],[data-pset],[data-pskip],[data-pclear],[data-pcancel],[data-tag],[data-sort],button[data-theme],[data-back],[data-bevel],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
