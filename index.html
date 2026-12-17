@@ -650,7 +650,6 @@ function cookAction(a,tid){
 
 function route(){ const m=location.hash.match(/^#r-([\w-]+)$/); return m?m[1]:null; }
 function render(){
-  if(location.hash==="#haptik"){ $("#app").innerHTML=hapTest(); const a=$("#hap-a"); if(a) a.addEventListener("click",()=>haptic()); return; }
   const kid = cookRoute();
   if(kid){
     document.body.classList.add("cooking");
@@ -683,15 +682,6 @@ function armHaptics(root){
 let hapT=0; new MutationObserver(()=>{ if(!isIOS||hapT) return; hapT=requestAnimationFrame(()=>{ hapT=0; armHaptics(); }); }).observe(document.body,{childList:true,subtree:true});
 if(isIOS) armHaptics();
 document.addEventListener("click",e=>{ if(!e.isTrusted) return; const t=e.target; if(t.matches&&t.matches("input[switch]")){ if(t.classList.contains("hapin")) t.checked=false; return; } if(t.closest&&t.closest(HAP_SEL+",a[href],summary,[data-open],[data-chk],[data-ck],[data-tm]")) haptic(); },true);
-function hapTest(){
-  const ua=(navigator.userAgent.match(/OS ([\d_]+)/)||[])[1];
-  return `<div class="pad"><h1>Haptik-test</h1><p class="lead">Tryk på hver knap og mærk efter. iOS ifølge Safari: ${esc((ua||"ukendt").replace(/_/g,"."))}. Vibrate-API: ${navigator.vibrate?"findes":"findes ikke"}.</p>
-  <div class="plan">
-   <div class="pl"><button class="link" id="hap-a">A · Tryk (script, som før)</button></div>
-   <div class="pl"><label class="link" style="position:relative;display:block;padding:10px 0;font-weight:600">B · Ægte tryk på switch<input type="checkbox" switch id="hap-b" style="position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:.02"></label></div>
-   <div class="pl"><button class="link">C · Almindelig knap (med overlay)</button></div>
-  </div><p class="sync" style="text-align:left">Skriv, hvilke af A, B og C der giver et tap.</p><button class="cookbtn" data-home>Tilbage</button></div>`;
-}
 document.addEventListener("click",e=>{
   if(pmenuFor && !e.target.closest(".pmenu,[data-pmenu]")){ pmenuFor=""; const y=window.scrollY; render(); window.scrollTo(0,y); }
   const t = e.target.closest("[data-fav],[data-open],[data-pmenu],[data-pput],[data-pset],[data-pskip],[data-pclear],[data-pcancel],[data-tag],[data-sort],button[data-theme],[data-back],[data-bevel],[data-browse],[data-home],[data-p],[data-cook],[data-ck],[data-chk],[data-tm],[data-tm-add],[data-tm-x]");
