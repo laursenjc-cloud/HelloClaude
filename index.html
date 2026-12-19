@@ -260,7 +260,7 @@ ol.steps strong{font-weight:800}
 <button id="t-fav">Favoritter</button>
 <button id="t-cr">Cravings<span id="cc"></span></button>
 </div></nav>
-<script src="recipes.js?v=20261213b"></script>
+<script src="recipes.js?v=20261219a"></script>
 <script>
 const R = RECIPES;
 const byId = Object.fromEntries(R.map(r=>[r.id,r]));
@@ -403,6 +403,8 @@ function planPicker(id){
   const p=curPlan(), mon=planMonday(), wk=isoWeek(mon);
   return `<div class="pmenu" role="menu"><div class="ph">Sæt på uge ${wk}</div>${PDAYS.map(([k,name,off])=>{ const d=new Date(mon); d.setDate(d.getDate()+off); const on=p.d[k]===id; const o=!on&&byId[p.d[k]]; return `<button role="menuitem" data-pput="${k}" aria-pressed="${on}"><span>${on?"✓ ":""}${name} ${d.getDate()}/${d.getMonth()+1}</span>${o?`<small>${esc(o.title)}</small>`:on?"<small>Tryk for at fjerne</small>":""}</button>`; }).join("")}</div>`;
 }
+function showMonday(){ const d=new Date(); d.setHours(12,0,0,0); const w=d.getDay(); d.setDate(d.getDate()+(w===6?2:w===0?1:1-w)); return d; } /* ugen skifter lørdag, hvor lørdagsopgaven har lavet den kommende uges retter */
+function weekRecipes(){ const mon=showMonday(), p=normPlan(state.plan), ids=p.w===ymd(mon)?PDAYS.map(([k])=>p.d[k]).filter(id=>byId[id]):[]; const wk="Uge "+isoWeek(mon); R.forEach(r=>{ if(r.week===wk&&!ids.includes(r.id)) ids.push(r.id); }); return ids.map(id=>byId[id]); }
 function planBlock(){
   const p=curPlan(), mon=planMonday(), wk=isoWeek(mon);
   const rows=PDAYS.map(([k,name,off])=>{ const d=new Date(mon); d.setDate(d.getDate()+off); const lab=name+" "+d.getDate()+"/"+(d.getMonth()+1); const v=p.d[k], r=byId[v];
@@ -415,7 +417,7 @@ function planBlock(){
 }
 function landing(){
   const tags=[...new Set(R.map(r=>r.tags[0]).filter(Boolean))];
-  const newest=R.slice(0,3), o=state.opens||{}, used=R.filter(r=>o[r.id]>0).sort((a,b)=>o[b.id]-o[a.id]).slice(0,5), pick=R[Math.floor(Math.random()*R.length)];
+  const wr=weekRecipes(), newest=wr.length?wr:R.slice(0,3), o=state.opens||{}, used=R.filter(r=>o[r.id]>0).sort((a,b)=>o[b.id]-o[a.id]).slice(0,5), pick=R[Math.floor(Math.random()*R.length)];
   const fv=state.fav.map(id=>byId[id]).filter(Boolean);
   return `<div class="pad"><h1>Hvad skal vi<br>have i aften?</h1>
   <input type="search" id="q" placeholder="Søg på ret, kød eller ingrediens" value="${esc(q)}" aria-label="Søg" style="margin-top:16px">
